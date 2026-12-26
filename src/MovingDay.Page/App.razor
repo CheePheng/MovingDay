@@ -36,16 +36,14 @@
 </div>
 
 @code {
-    /// <summary>The page doesn't have to be drawn again for each of a few hundred records.</summary>
-    const int Milliseconds = 45;
-
     readonly MoveStory story = new(static (pace, stop) => Task.Delay(pace == Pace.Move ? 85 : 1, stop));
+    Painter? painter;
     string tab = "";
-    long drawn;
     Stage stage;
 
     protected override void OnInitialized()
     {
+        painter = new(TimeSpan.FromMilliseconds(45), () => InvokeAsync(StateHasChanged));
         story.Open(story.Stars[0]);
         story.Changed += Draw;
         Navigation.LocationChanged += Go;
@@ -60,9 +58,8 @@
 
     void Draw()
     {
-        if (story.Stage == stage && Environment.TickCount64 - drawn < Milliseconds) return;
-        (stage, drawn) = (story.Stage, Environment.TickCount64);
-        InvokeAsync(StateHasChanged);
+        painter!.Changed(atOnce: story.Stage != stage);
+        stage = story.Stage;
     }
 
     void Go(object? sender, LocationChangedEventArgs change)
