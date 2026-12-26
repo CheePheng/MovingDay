@@ -38,7 +38,8 @@ sealed partial class OldSide
     readonly HashSet<string> read = new(StringComparer.OrdinalIgnoreCase);
     readonly List<Decision> decisions;
 
-    public OldSide(XElement document, IEnumerable<Decision> decisions)
+    /// <param name="inTwoVersions">Whether the old server has another version of this document, so that somebody had to choose.</param>
+    public OldSide(XElement document, IEnumerable<Decision> decisions, bool inTwoVersions)
     {
         this.document = document;
         this.decisions = [.. decisions];
@@ -68,7 +69,7 @@ sealed partial class OldSide
         Columns["ChangedAt"] = Moment((info.Element(Dxl + "revised") ?? info.Element(Dxl + "modified"))!.Value);
         Columns["Version"] = Version;
         Columns["AnswerTo"] = IsConflict ? null : (string?)document.Attribute("parent");
-        Columns["ReplacedBy"] = Decided("Version", "") is { } counts && Guid.Parse(counts) != Id ? Guid.Parse(counts).ToString("N").ToUpperInvariant() : null;
+        Columns["ReplacedBy"] = inTwoVersions ? Replacement() : null;
 
         Files = [.. ReadFiles()];
         Columns["Body"] = Body();
@@ -140,6 +141,12 @@ sealed partial class OldSide
         if (decision is null) return null;
         decisions.Remove(decision);
         return decision.NewText;
+    }
+
+    string? Replacement()
+    {
+        if (Decided("Version", "") is not { } counts) return "(nobody has decided which version counts)";
+        return Guid.Parse(counts) is var other && other != Id ? other.ToString("N").ToUpperInvariant() : null;
     }
 
     void Agreed(string field, string oldText)
