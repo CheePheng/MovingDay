@@ -4,6 +4,7 @@
     <Project Path="src/MovingDay.Page/MovingDay.Page.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/MovingDay.Page.Tests/MovingDay.Page.Tests.csproj" />
     <Project Path="tests/MovingDay.Tests/MovingDay.Tests.csproj" />
   </Folder>
 </Solution>
