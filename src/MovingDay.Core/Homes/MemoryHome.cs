@@ -5,7 +5,7 @@ using MovingDay.Records;
 namespace MovingDay.Homes;
 
 /// <summary>A new home that lives in memory: for the browser, where there is no SQL Server, and for tests.</summary>
-public sealed class MemoryHome : INewHome
+public sealed class MemoryHome : INewHome, IVandal
 {
     readonly Lock door = new();
     readonly Dictionary<Guid, PackingLine> packing = [];
@@ -87,26 +87,27 @@ public sealed class MemoryHome : INewHome
         lock (door) return Task.FromResult(files.TryGetValue(sha256, out var content) ? new ReadOnlyMemory<byte>(content) : (ReadOnlyMemory<byte>?)null);
     }
 
-    /// <summary>Changes a record behind the back of the mover, as somebody with access to the database could.</summary>
-    public void Overwrite(StoredRecord record)
+    public Task ChangeAsync(StoredRecord record, CancellationToken stop)
     {
         lock (door) records[record.Id] = record;
+        return Task.CompletedTask;
     }
 
-    /// <summary>Removes a record behind the back of the mover.</summary>
-    public void Remove(Guid record)
+    public Task RemoveAsync(Guid record, CancellationToken stop)
     {
         lock (door) records.Remove(record);
+        return Task.CompletedTask;
     }
 
-    /// <summary>Changes what is in a file behind the back of the mover, or loses it.</summary>
-    public void OverwriteFile(string sha256, byte[]? content)
+    public Task ChangeFileAsync(string sha256, byte[]? content, CancellationToken stop)
     {
         lock (door)
         {
             if (content is null) files.Remove(sha256);
             else files[sha256] = content;
         }
+
+        return Task.CompletedTask;
     }
 
     static StoredRecord Stored(OfficeRecord record)

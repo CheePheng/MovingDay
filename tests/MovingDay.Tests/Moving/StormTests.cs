@@ -136,7 +136,7 @@ public class StormTests
             var other = new MemoryHome();
             await other.ListAsync([new ListedRecord(record.Id, record.Version, "", 0)], stop);
             await other.SaveAsync(record, stop);
-            home.Overwrite((await other.FindAsync(record.Id, stop))!);
+            await home.ChangeAsync((await other.FindAsync(record.Id, stop))!, stop);
             return true;
         }
 
