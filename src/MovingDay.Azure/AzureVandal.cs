@@ -78,6 +78,9 @@ public sealed class AzureVandal(AzureHome home) : IVandal
             _ => throw new NotSupportedException($"{column} is of type {column.Type}"),
         };
         var isPart = column.Table is "Files" or "Readers" or "Links" or "Decisions" or "OtherFields";
+
+        // Whoever says that a cut record may move all the same can put it in any words. The checker sees that they have agreed, not how.
+        var comparable = column is { Table: "Decisions", Name: "NewText" } ? " AND [Field] NOT IN (N'Record', N'Body') AND [Field] NOT LIKE N'File %'" : "";
         var (key, position) = isPart ? ("RecordId", "Position") : ("Id", "0");
 
         await using var db = home.Open();
@@ -87,7 +90,7 @@ public sealed class AzureVandal(AzureHome home) : IVandal
         {
             await sql.OpenAsync(stop).ConfigureAwait(false);
             await using var spoil = sql.CreateCommand();
-            spoil.CommandText = $"UPDATE TOP (1) [{column.Table}] SET {name} = {other} OUTPUT deleted.[{key}], {(isPart ? "deleted.[Position]" : "0")}, deleted.{name} WHERE {name} IS NOT NULL";
+            spoil.CommandText = $"UPDATE TOP (1) [{column.Table}] SET {name} = {other} OUTPUT deleted.[{key}], {(isPart ? "deleted.[Position]" : "0")}, deleted.{name} WHERE {name} IS NOT NULL{comparable}";
             await using var row = await spoil.ExecuteReaderAsync(stop).ConfigureAwait(false);
             if (!await row.ReadAsync(stop).ConfigureAwait(false)) throw new InvalidOperationException($"{column} is empty in every row");
             was = [row.GetValue(0), row.GetValue(1), row.GetValue(2)];
