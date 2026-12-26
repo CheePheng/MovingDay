@@ -24,6 +24,8 @@ public static class Checker
         await foreach (var record in home.AllAsync(stop).ConfigureAwait(false)) stored[record.Id] = record;
         var contents = await OpenAsync(home, stored.Values.SelectMany(record => record.Files).Select(file => file.Sha256).Distinct(), stop).ConfigureAwait(false);
 
+        var listed = old.List.ToDictionary(line => line.Id, line => line.Version);
+        var notCompared = listed.Keys.Where(stored.ContainsKey).ToHashSet();
         var different = new List<CheckedRecord>();
         var (records, files, facts) = (0, 0, 0);
         foreach (var box in old.Boxes)
@@ -32,7 +34,11 @@ public static class Checker
             foreach (var document in OldSide.Documents(export))
             {
                 stop.ThrowIfCancellationRequested();
-                if (!stored.TryGetValue(Id(document), out var record)) continue;
+                var id = Id(document);
+
+                // A record may be in more than one box when the office kept working. The list says which version counts.
+                if (!stored.TryGetValue(id, out var record) || (listed.TryGetValue(id, out var version) && Version(document) != version)) continue;
+                notCompared.Remove(id);
                 var compared = Compare(document, record, contents);
                 records++;
                 files += document.Descendants().Count(element => element.Name.LocalName == "filedata");
@@ -41,16 +47,19 @@ public static class Checker
             }
         }
 
-        var listed = old.List.Select(line => line.Id).ToHashSet();
-        var absent = listed.Where(id => !stored.ContainsKey(id)).ToList();
+        var absent = listed.Keys.Where(id => !stored.ContainsKey(id)).ToList();
         var held = absent.Where(id => packing.TryGetValue(id, out var line) && line.State == PackingState.Held).ToHashSet();
-        return new CheckResult(records, files, facts, different, [.. absent.Where(id => !held.Contains(id))], [.. stored.Keys.Where(id => !listed.Contains(id))], [.. held]);
+        return new CheckResult(records, files, facts, different, [.. absent.Where(id => !held.Contains(id))], [.. stored.Keys.Where(id => !listed.ContainsKey(id))], [.. held], [.. notCompared]);
     }
 
     /// <summary>All documents in a file of the export, as they stand there.</summary>
     public static IEnumerable<XElement> Documents(Stream export) => OldSide.Documents(export);
 
-    public static Guid Id(XElement document) => Guid.Parse((string)document.Elements().First(element => element.Name.LocalName == "noteinfo").Attribute("unid")!);
+    public static Guid Id(XElement document) => Guid.Parse((string)Info(document).Attribute("unid")!);
+
+    static int Version(XElement document) => (int)Info(document).Attribute("sequence")!;
+
+    static XElement Info(XElement document) => document.Elements().First(element => element.Name.LocalName == "noteinfo");
 
     /// <summary>Opens files and says what is really in them.</summary>
     public static async Task<IReadOnlyDictionary<string, FileContent>> OpenAsync(INewHome home, IEnumerable<string> files, CancellationToken stop)

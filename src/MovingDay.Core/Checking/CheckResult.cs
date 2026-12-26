@@ -17,6 +17,7 @@ public sealed record CheckedRecord(Guid Id, IReadOnlyList<Fact> Facts)
 /// <param name="Missing">On the old server's list, but not in the new home.</param>
 /// <param name="Extra">In the new home, but not on the old server's list.</param>
 /// <param name="Held">Not in the new home yet, because a person has to decide something.</param>
+/// <param name="NotCompared">In the new home and on the list, but the export doesn't hold the version that the list names.</param>
 public sealed record CheckResult(
     int Records,
     int Files,
@@ -24,7 +25,8 @@ public sealed record CheckResult(
     IReadOnlyList<CheckedRecord> Different,
     IReadOnlyList<Guid> Missing,
     IReadOnlyList<Guid> Extra,
-    IReadOnlyList<Guid> Held)
+    IReadOnlyList<Guid> Held,
+    IReadOnlyList<Guid> NotCompared)
 {
-    public bool IsComplete => Different.Count == 0 && Missing.Count == 0 && Extra.Count == 0 && Held.Count == 0;
+    public bool IsComplete => Different.Count == 0 && Missing.Count == 0 && Extra.Count == 0 && Held.Count == 0 && NotCompared.Count == 0;
 }
