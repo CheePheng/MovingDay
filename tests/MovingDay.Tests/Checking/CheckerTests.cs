@@ -180,6 +180,33 @@ public class CheckerTests
     }
 
     [Fact]
+    public async Task Of_two_versions_somebody_must_have_chosen_one()
+    {
+        // Neither document says that there is another version. Only the old server's list does.
+        NotesDocument[] documents = [Old.Document("Letter"), Old.Document("Letter") with { Id = Old.OtherId, Parent = Old.Id, IsConflict = true }];
+        var (home, office) = await MovedAsync(documents, new Answer(Old.Id, "Version", Old.OtherId.ToString("N"), "Rosa", DateTimeOffset.UnixEpoch));
+
+        foreach (var id in new[] { Old.Id, Old.OtherId })
+        {
+            var stored = (await home.FindAsync(id, Stop))!;
+            await home.ChangeAsync(stored with { Decisions = [], Columns = new Dictionary<string, object?>(stored.Columns) { ["ReplacedBy"] = null } }, Stop);
+            Assert.Equal(["ReplacedBy"], Names(await Checker.CheckAsync(office, home, Stop)));
+            await home.ChangeAsync(stored, Stop);
+        }
+    }
+
+    [Fact]
+    public async Task A_record_without_another_version_is_not_replaced_by_anything()
+    {
+        var (home, office) = await MovedAsync([Old.Document("Letter")]);
+        var stored = (await home.FindAsync(Old.Id, Stop))!;
+
+        await home.ChangeAsync(stored with { Decisions = [new Decision("Version", "", $"{Old.OtherId:N}", "Rosa", default)], Columns = new Dictionary<string, object?>(stored.Columns) { ["ReplacedBy"] = Old.OtherId } }, Stop);
+
+        Assert.Equal(["ReplacedBy", "Decisions"], Names(await Checker.CheckAsync(office, home, Stop)));
+    }
+
+    [Fact]
     public async Task A_record_that_was_cut_or_has_a_broken_file_needs_somebody_who_agreed()
     {
         var document = Old.Document("Letter") with { IsTruncated = true, Files = [new("plan.wpd", "plan.wpd", default, IsReadable: false)] };
