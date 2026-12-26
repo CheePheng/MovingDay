@@ -178,7 +178,7 @@ public class MoverTests
         await MoveAsync(home, Office());
 
         var changed = Letter(1, "New title") with { Version = 2 };
-        var result = await MoveAsync(home, Office([changed, Letter(5)]));
+        var result = await MoveAsync(home, OfficeOf([changed, Letter(5)]));
 
         Assert.Equal((2, true), (result.Moved, result.IsComplete));
         Assert.Equal("New title", (await home.FindAsync(Id(1), Stop))!.Columns["Title"]);
@@ -189,7 +189,7 @@ public class MoverTests
     {
         var told = new List<(MoverStep, Guid?)>();
 
-        await new Mover(new MemoryHome(), new Patience(), tell: step => told.Add((step.Step, step.Record))).MoveAsync(Office([Letter(3), Permit(9, "31.02.2001")]), workers: 1, Stop);
+        await new Mover(new MemoryHome(), new Patience(), tell: step => told.Add((step.Step, step.Record))).MoveAsync(OfficeOf([Letter(3), Permit(9, "31.02.2001")]), workers: 1, Stop);
 
         Assert.Equal([(MoverStep.FileStored, Id(3)), (MoverStep.Moved, Id(3)), (MoverStep.Held, Id(9))], told);
     }
@@ -208,9 +208,9 @@ public class MoverTests
     }
 
     /// <summary>Four records in two boxes. Two of them have a file.</summary>
-    static OldOffice Office(params NotesDocument[] more) => Office([Letter(1), Letter(2), Letter(3), Permit(4, "01.03.2001"), .. more]);
+    static OldOffice Office(params NotesDocument[] more) => OfficeOf([Letter(1), Letter(2), Letter(3), Permit(4, "01.03.2001"), .. more]);
 
-    static OldOffice Office(IReadOnlyList<NotesDocument> documents) => new(
+    static OldOffice OfficeOf(IReadOnlyList<NotesDocument> documents) => new(
         [.. documents.Select(ListedRecord (document) => new(document.Id, document.Version, document.Form, document.Files.Count, document.IsConflict ? document.Parent : null))],
         [.. documents.Chunk(2).Select((box, number) => new Box($"box {number + 1}", () => new MemoryStream(Bytes(box))))]);
 
