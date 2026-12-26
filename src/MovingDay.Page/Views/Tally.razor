@@ -17,23 +17,27 @@
     else if (Story.Opened is { } open)
     {
         <h3>@open.Facts.Count facts, @(Wrong == 0 ? "all the same" : Wrong == 1 ? "one is wrong" : $"{Wrong} are wrong")</h3>
-        <ul>
-            @foreach (var fact in open.Facts.OrderBy(fact => fact.IsSame))
-            {
-                <li class="@(fact.IsSame ? "" : "different")">
-                    @PlainWords.Label(fact.Name)
-                    @if (!fact.IsSame)
-                    {
-                        <small><b>Old</b> @(fact.Old ?? "nothing")</small>
-                        <small><b>New</b> @(fact.New ?? "nothing")</small>
-                    }
-                </li>
-            }
-        </ul>
+        @foreach (var fact in open.Facts.Where(fact => !fact.IsSame))
+        {
+            <p class="different">
+                <b>@PlainWords.Label(fact.Name)</b>
+                <small><b>Old</b> @(fact.Old ?? "nothing")</small>
+                <small><b>New</b> @(fact.New ?? "nothing")</small>
+            </p>
+        }
     }
     @if (Story.Stage == Stage.Broken && IsDamaged)
     {
         <button class="go" @onclick="Story.MoveAgainAsync">Move @(Story.Broken == 1 ? "it" : "them") again</button>
+    }
+    @if (Story.Stage != Stage.Checking && Story.Opened is { New: not null } same)
+    {
+        <ul>
+            @foreach (var fact in same.Facts.Where(fact => fact.IsSame))
+            {
+                <li>@PlainWords.Label(fact.Name)</li>
+            }
+        </ul>
     }
 </section>
 

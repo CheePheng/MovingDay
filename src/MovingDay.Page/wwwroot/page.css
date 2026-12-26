@@ -65,6 +65,8 @@ main { max-width: var(--wide); margin: auto; padding: 0 28px 40px; }
 .head p { max-width: 74ch; font-size: 18px; }
 .go, .plug { flex: none; border: 0; padding: 18px 26px 16px; font-size: 25px; background: var(--ink); color: #fff; }
 .go:hover { background: #000; }
+.Packed .head .go { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+.Packed .head .go:hover { background: var(--ink); color: #fff; }
 .plug { background: var(--red); }
 .plug:hover { background: #a11c12; }
 
@@ -132,10 +134,11 @@ fieldset button[aria-pressed=true] { background: #241000; color: #fff; }
 .tally p { font-size: 15px; color: var(--soft); }
 .tally ul { margin: 0; padding: 0; list-style: none; font-size: 15px; }
 .tally li { position: relative; padding: 3px 0 3px 24px; border-top: 1px solid var(--line); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M2 10l4.5 5L16 2.5' fill='none' stroke='%231f3fa8' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") 1px 7px / 15px no-repeat; }
-.tally li.different { margin-bottom: 8px; padding: 10px 12px; border: 0; background: var(--red); color: #fff; font-weight: 600; }
-.tally li small { display: block; font-size: 14px; font-weight: 400; overflow-wrap: anywhere; max-height: 6em; overflow: hidden; }
-.tally .go { width: 100%; margin-top: 12px; padding: 14px 10px 12px; font-size: 21px; }
-.tally li small b { display: inline-block; width: 32px; font-weight: 600; }
+.tally .different { margin-bottom: 8px; padding: 10px 12px; background: var(--red); color: #fff; }
+.tally .different > b { font-weight: 600; }
+.tally small { display: block; font-size: 14px; overflow-wrap: anywhere; max-height: 6em; overflow: hidden; }
+.tally .go { width: 100%; margin: 4px 0 12px; padding: 14px 10px 12px; font-size: 21px; }
+.tally small b { display: inline-block; width: 32px; font-weight: 600; }
 
 .new { min-height: 420px; padding: 24px 26px 22px; background: var(--paper); }
 .new .empty { display: grid; place-items: center; min-height: 372px; border: 2px dashed var(--line); color: var(--soft); }
@@ -193,7 +196,6 @@ footer { max-width: var(--wide); margin: auto; padding: 28px; font-size: 15px; c
   .tally { grid-row: 1; grid-column: 1 / -1; }
   .tally ul { columns: 4; }
   .tally li { break-inside: avoid; }
-  .tally li.different { column-span: all; }
 }
 
 @media (max-width: 700px) {
