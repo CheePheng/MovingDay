@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/MovingDay.Core/MovingDay.Core.csproj" />
+    <Project Path="src/MovingDay.Page/MovingDay.Page.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/MovingDay.Tests/MovingDay.Tests.csproj" />
