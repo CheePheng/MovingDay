@@ -36,6 +36,19 @@ public static class PlainWords
     /// <summary>“Length in metres” for “LengthInMetres”.</summary>
     public static string Label(string column) => string.Concat(column.Select((letter, i) => i > 0 && char.IsUpper(letter) ? $" {char.ToLowerInvariant(letter)}" : $"{letter}"));
 
+    public static string Number(int number) => number.ToString("#,0", CultureInfo.InvariantCulture);
+
+    /// <summary>“22 seconds”, “14 minutes”, “3 hours” or “2 days”.</summary>
+    public static string Duration(double minutes) => minutes switch
+    {
+        < 2 => Count(minutes * 60, "second"),
+        < 90 => Count(minutes, "minute"),
+        < 36 * 60 => Count(minutes / 60, "hour"),
+        _ => Count(minutes / 60 / 24, "day"),
+    };
+
+    static string Count(double number, string what) => $"{Math.Round(number, MidpointRounding.AwayFromZero)} {what}{(Math.Round(number, MidpointRounding.AwayFromZero) == 1 ? "" : "s")}";
+
     static Choice Version(NotesDocument document) => new(
         string.Create(CultureInfo.InvariantCulture, $"{Name(document.ChangedBy[^1])}, {document.Changed.Instant:HH:mm}: RM\u00a0{document.Numbers("Cost")[0]:0}"),
         document.Id.ToString("N").ToUpperInvariant());

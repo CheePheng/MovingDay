@@ -36,8 +36,8 @@
         Stage.Moving => $"Three movers carry at the same time. {Story.FilesStored} of {Story.Files} files are there, too. Each record moves in one piece: all of it, or nothing.",
         Stage.PowerCut => $"All three movers died in the middle of their work. {Story.Moved} records are safe{Unfinished}. The packing list knows what is still to do.",
         Stage.Questions => $"The other {Story.Moved} have moved. These aren’t clear, and the program doesn’t guess. What you decide is kept beside the old words.",
-        Stage.Checking => $"It is a second program, and it uses nothing of the first one. {Number(Story.FactsSeen)} facts compared so far.",
-        Stage.Checked => $"{Story.Check!.Records} records, {Story.Check.Files} files and {Number(Story.Check.Facts)} facts are the same as on the old server.{AfterTheCut} You don’t believe it? Damage something.",
+        Stage.Checking => $"It is a second program, and it uses nothing of the first one. {PlainWords.Number(Story.FactsSeen)} facts compared so far.",
+        Stage.Checked => $"{Story.Check!.Records} records, {Story.Check.Files} files and {PlainWords.Number(Story.Check.Facts)} facts are the same as on the old server.{AfterTheCut} You don’t believe it? Damage something.",
         _ when Story.Broken == 1 && Story.Verdict is { } fact => $"{PlainWords.Label(fact.Name)}: “{fact.Old}” on the old server, “{fact.New ?? "nothing"}” in the new home. The checker had looked at all {Story.Crates.Count} records again.",
         _ => $"The checker has looked at all {Story.Crates.Count} records again. The damaged ones are red: click one to see what is wrong.",
     };
@@ -45,6 +45,4 @@
     string Unfinished => Story.Halfway switch { 0 => "", 1 => ", and one had only its file there", var count => $", and {count} had only their files there" };
 
     string AfterTheCut => Story.MovedBeforeTheCut > 0 ? $" After the power cut, the movers went on with record {Story.MovedBeforeTheCut + 1}, and none moved twice." : "";
-
-    static string Number(int number) => number.ToString("#,0", CultureInfo.InvariantCulture);
 }

@@ -8,6 +8,10 @@
     {
         <HowItWorks />
     }
+    else if (tab == "results")
+    {
+        <TestResults />
+    }
     else
     {
         <main id="move">
@@ -67,7 +71,7 @@
         StateHasChanged();
     }
 
-    /// <summary>#/how is a tab, and #/record/ID opens a record. Links inside the records use it, too.</summary>
+    /// <summary>#/results and #/how are tabs, and #/record/ID opens a record. Links inside the records use it, too.</summary>
     void Go(string address)
     {
         var parts = (address.Split('#') is [_, var place, ..] ? place : "").Trim('/').Split('/');

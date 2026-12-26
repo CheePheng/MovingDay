@@ -1,0 +1,203 @@
+@inject HttpClient Http
+<main class="results">
+    @if (results is null)
+    {
+        <h2>Test results</h2>
+        <p class="lead">
+            @if (isMissing)
+            {
+                <text>This copy of the page has no results. <a href="@Actions">All runs are on GitHub.</a></text>
+            }
+            else
+            {
+                <text>One moment …</text>
+            }
+        </p>
+    }
+    else
+    {
+        <h2>@PlainWords.Number(Listed) records and two bad days</h2>
+        <p class="lead">
+            On the first page, 312 records move inside your browser. After every change to this program, GitHub’s computers move a much bigger
+            office into a real SQL Server, and do what they can to make something go wrong. These are the results of
+            <a href="@results.Run">the run on @Day(results.At)</a>.
+        </p>
+
+        <div class="delivery">
+            <dl class="label">
+                <dt>Records</dt>
+                <dd>@PlainWords.Number(Last.Records) of @PlainWords.Number(Listed)<small>each one compared with the old server</small></dd>
+                <dt>Files</dt>
+                <dd>@PlainWords.Number(Last.Files)<small>opened and compared to the last byte</small></dd>
+                <dt>Facts</dt>
+                <dd>@PlainWords.Number(Last.Facts)<small>dates, names, amounts, texts … @(Last.Different == 0 ? "all the same" : $"different in {PlainWords.Number(Last.Different)} records")</small></dd>
+                <dt>Received</dt>
+                <dd class="pen">@(Last.Complete ? "Everything is there." : "Not complete!")<small>The checker, @Day(results.At)</small></dd>
+            </dl>
+            <ol class="days">
+                <li>
+                    <h3>Saturday: somebody kills the movers</h3>
+                    <p>
+                        Three movers carry the records. @results.Saturday.Kills times, at a random moment, one of them is killed in the middle
+                        of its work. The others go on, and it starts again.
+                        @PlainWords.Number(results.Saturday.Check.Held) records stay behind, because only a person can decide what they mean.
+                    </p>
+                </li>
+                <li>
+                    <h3>Sunday: the database loses its power</h3>
+                    <p>
+                        The office has answered, and it has kept working in the meantime, so the rest and the changes follow. In the middle of
+                        it the database is gone for @Seconds(results.Sunday.OffFor). An alarm rings after @Seconds(results.Sunday.AlarmAfter).
+                        As soon as the database is back, the records move again, and nobody has to start anything.
+                    </p>
+                </li>
+                <li>
+                    <h3>Afterwards: @PlainWords.Number(results.Accidents.Broken) accidents</h3>
+                    <p>
+                        Who checks the checker? A swapped date, a lost file, a comma in the wrong place: @results.Accidents.Kinds kinds of
+                        damage, hidden among all the records. It finds
+                        @(results.Accidents.Found == results.Accidents.Broken ? $"all {PlainWords.Number(results.Accidents.Broken)}" : $"{PlainWords.Number(results.Accidents.Found)} of them"),
+                        and @(results.Accidents.FalseAlarms == 0 ? "accuses no healthy record" : $"accuses {results.Accidents.FalseAlarms} healthy records").
+                    </p>
+                </li>
+            </ol>
+        </div>
+
+        @if (results.Interrupted.Example is { } example)
+        {
+            <section>
+                <h2>The worst moment to die</h2>
+                <p>
+                    @(results.Interrupted.Records == 1 ? "Once" : $"{results.Interrupted.Records} times"), a mover was killed when the file of a
+                    record was already stored, but the record itself wasn’t. This is one of them, from the movers’ own log. The file gets its
+                    name from its content, so the second copy is the first one again. And the record is ticked off in the same step in which
+                    it is saved.
+                </p>
+                <table class="clock">
+                    @foreach (var step in example.Steps)
+                    {
+                        <tr>
+                            <td>@Tenths(step.At - example.Steps[0].At)</td>
+                            <td><b>@step.Who</b> @step.What</td>
+                        </tr>
+                    }
+                </table>
+            </section>
+        }
+
+        <section>
+            <h2>Sunday, minute by minute</h2>
+            <div class="outage">
+                <table class="clock">
+                    @foreach (var moment in results.Sunday.Timeline)
+                    {
+                        <tr>
+                            <td>@Clock(moment.At - results.Sunday.Timeline[0].At)</td>
+                            <td>@moment.What@if (moment.Cause is not null) {<small>It says: “@moment.Cause”</small>}</td>
+                        </tr>
+                    }
+                </table>
+                <figure>
+                    <a href="dashboard.png"><img src="dashboard.png" alt="A dashboard with six panels: records that wait, records moved per second, how long each call takes, calls without an answer, and the log." width="1440" height="1130" loading="lazy"></a>
+                    <figcaption>What the people on duty see: the dashboard during that Sunday. It opens larger.</figcaption>
+                </figure>
+            </div>
+        </section>
+
+        <section>
+            <h2>First the test, then the code</h2>
+            <p>
+                Every rule of this program began as a test that failed, and only then came the code. Anybody can say that. So GitHub goes back to
+                each of those commits and runs the tests as they were at that moment. The test has to fail before the code is there, and pass
+                afterwards.
+            </p>
+            <dl class="numbers">
+                <div>
+                    <dt>Rules with a test that failed first</dt>
+                    <dd>@Replay.Proven of @Replay.Behaviours</dd>
+                </div>
+                <div>
+                    <dt>Tests today</dt>
+                    <dd>@results.Tests tests<small>all of them run after every change</small></dd>
+                </div>
+            </dl>
+            @if (Replay.NotProven.Count > 0)
+            {
+                <p>These could not be proven: @string.Join("; ", Replay.NotProven).</p>
+            }
+        </section>
+
+        <section>
+            <h2>How fast is a change online?</h2>
+            @if (Dora.Deployments == 0 || results.History is not { Since: { } since, Until: { } until })
+            {
+                <p>This is the first time that the page goes online, so there is nothing to measure yet.</p>
+            }
+            else
+            {
+                <p>
+                    A program has to arrive as well. These are the five numbers with which <a href="https://dora.dev/guides/dora-metrics/">DORA’s research</a>
+                    looks at that, measured on this very page: @Dora.Deployments releases with @Dora.Changes changes, from @Day(since) to @Day(until).
+                    It is one small program and one developer, so there isn’t much to compare it with.
+                </p>
+                <dl class="numbers">
+                    <div>
+                        <dt>From a change until it works on the live page</dt>
+                        <dd>@(Dora.LeadTimeMinutes is { } lead ? PlainWords.Duration(lead) : "no change yet")</dd>
+                    </div>
+                    <div>
+                        <dt>From one release to the next</dt>
+                        <dd>@(Dora.MinutesBetweenDeployments is { } pause ? PlainWords.Duration(pause) : "only one yet")</dd>
+                    </div>
+                    <div>
+                        <dt>Releases that broke the page</dt>
+                        <dd>@Dora.Failed of @Dora.Deployments</dd>
+                    </div>
+                    <div>
+                        <dt>Until a broken page worked again</dt>
+                        <dd>@(Dora.RecoveryMinutes is { } recovery ? PlainWords.Duration(recovery) : Dora.Failed == 0 ? "It hasn’t broken yet" : "still broken")</dd>
+                    </div>
+                    <div>
+                        <dt>Releases that repaired something visitors had seen</dt>
+                        <dd>@Math.Round(Dora.ReworkRate * Dora.Deployments) of @Dora.Deployments</dd>
+                    </div>
+                </dl>
+            }
+        </section>
+    }
+</main>
+
+@code {
+    const string Actions = "https://github.com/CheePheng/MovingDay/actions";
+
+    LabResults? results;
+    bool isMissing;
+
+    LastCheck Last => results!.Sunday.Check;
+
+    int Listed => Last.Records + Last.Missing + Last.Held;
+
+    TestsFirst Replay => results!.History.Replay;
+
+    Releases Dora => results!.History.Dora;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            results = await Http.GetFromJsonAsync("results.json", ResultsJson.Default.LabResults);
+        }
+        catch (HttpRequestException)
+        {
+            isMissing = true;
+        }
+    }
+
+    static string Day(DateTimeOffset day) => day.ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
+
+    static string Seconds(double seconds) => PlainWords.Duration(seconds / 60);
+
+    static string Clock(long milliseconds) => TimeSpan.FromSeconds(Math.Round(milliseconds / 1000.0)).ToString(@"m\:ss", CultureInfo.InvariantCulture);
+
+    static string Tenths(long milliseconds) => string.Create(CultureInfo.InvariantCulture, $"{milliseconds / 1000.0:0.000} s");
+}
