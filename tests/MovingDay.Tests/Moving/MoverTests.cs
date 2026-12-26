@@ -99,6 +99,25 @@ public class MoverTests
     }
 
     [Fact]
+    public async Task It_looks_at_the_packing_list_again_before_every_box()
+    {
+        // Several movers work at the same time, and none knows of the others. While this one unpacks its first box, another one does the second.
+        var home = new MemoryHome();
+        var office = Office();
+        var calls = new List<string>();
+        var shared = new ShakyHome(home, async call =>
+        {
+            calls.Add(call);
+            if (call == "after save" && calls.Count(it => it == call) == 1) await MoveAsync(home, office with { Boxes = [office.Boxes[1]] });
+        });
+
+        var result = await MoveAsync(shared, office);
+
+        Assert.Equal((2, true), (result.Moved, result.IsComplete));
+        Assert.Equal(2, calls.Count(call => call == "before save"));
+    }
+
+    [Fact]
     public async Task A_record_with_a_question_waits_and_the_others_move()
     {
         var home = new MemoryHome();
