@@ -1,3 +1,162 @@
 <main class="how">
     <h2>How it works</h2>
+    <p class="lead">
+        In the nineties, many offices kept their records in Lotus Notes: forms, letters, photos and answers, all in one program. Such a
+        server is easy to switch off. The hard part is to know that nothing is lost when you do.
+    </p>
+
+    <div class="tour">
+    <ol class="steps">
+        <li>
+            <h3>First, a list</h3>
+            <p>
+                Before anything is packed, the old server writes down which records it has. This list decides what has to arrive. If the
+                packers forget a record, it is still on the list, and somebody notices.
+            </p>
+            <details>
+                <summary>For engineers</summary>
+                <p>
+                    The records come as an export in DXL, the XML format of Notes. The list is a separate file. A comparison that starts with
+                    the export can’t see what the export has left out. Every Notes document has an ID of 32 hexadecimal digits, which fits
+                    a <code>uniqueidentifier</code>, so the old ID stays the key and all old links still lead somewhere.
+                    <a href="@Code/src/MovingDay.Core/Notes">Notes/</a>
+                </p>
+            </details>
+        </li>
+        <li>
+            <h3>Translate, but don’t guess</h3>
+            <p>
+                In the old forms, people could type what they liked. The program makes real dates, amounts and names out of it. If something
+                isn’t clear, like the 31st of February, the record waits for a person. Their answer is kept beside the old words.
+            </p>
+            <details>
+                <summary>For engineers</summary>
+                <p>
+                    There is one table for each kind of record. A field that the converter doesn’t know isn’t dropped, it goes into a table of
+                    its own. Rich text becomes a small, safe set of HTML. The answers are data, so the same answers give the same result when
+                    the move is repeated. <a href="@Code/src/MovingDay.Core/Moving/Converter.cs">Converter.cs</a>
+                </p>
+            </details>
+        </li>
+        <li>
+            <h3>All of a record, or nothing</h3>
+            <p>
+                A record moves together with everything that belongs to it, and it is ticked off on the list in the same moment. That is why
+                you can pull the plug whenever you like: there are no half records, and the list knows what is still to do.
+            </p>
+            <details>
+                <summary>For engineers</summary>
+                <p>
+                    Files go first. They are stored under the SHA-256 of their content, so storing one twice changes nothing. Then one
+                    transaction saves the record, its parts and the tick on the packing list. Any number of movers can run at once. If two of
+                    them have the same record, the database lets only one of them win. When nothing answers, they ask again, with longer and
+                    longer pauses. A test lets movers die at random moments, thousands of times.
+                    <a href="@Code/src/MovingDay.Core/Moving/Mover.cs">Mover.cs</a>, <a href="@Code/src/MovingDay.Azure/AzureHome.cs">AzureHome.cs</a>
+                </p>
+            </details>
+        </li>
+        <li>
+            <h3>Don’t believe the movers</h3>
+            <p>
+                At the end, the checker reads all the old records again and compares every fact with the new database. It uses nothing with
+                which the movers read or translate. Otherwise both could make the same mistake, and nobody would ever hear of it.
+            </p>
+            <details>
+                <summary>For engineers</summary>
+                <p>
+                    The checker reads the XML with code of its own, opens every file and calculates its hash again. A test changes every
+                    single value of 600 records, one at a time, and the checker has to notice each change. The 22 kinds of accidents from the
+                    first page happen on GitHub, too, hidden among all the records. <a href="@Code/src/MovingDay.Core/Checking">Checking/</a>
+                </p>
+            </details>
+        </li>
+        <li>
+            <h3>Somebody has to hear about it</h3>
+            <p>
+                A big move runs through the night. If records wait and none moves for a while, an alarm rings, and it says which part gives no
+                answer. The movers don’t need help: they go on as soon as it is back.
+            </p>
+            <details>
+                <summary>For engineers</summary>
+                <p>
+                    Prometheus counts and rings, Grafana shows, Fluent Bit collects the logs, and Elasticsearch keeps them. The alarm has tests
+                    of its own, and on every push it is tried for real: the workflow kills SQL Server and waits until the alarm rings. The log
+                    names records, but never what is in them.
+                    <a href="@Code/monitoring">monitoring/</a>, <a href="@Code/docs/when-the-move-stands-still.md">what to do when it rings</a>
+                </p>
+            </details>
+        </li>
+    </ol>
+    <svg class="map" viewBox="0 0 400 584" role="img" aria-label="The movers carry the records from the old server into SQL Server and the storage for files. The checker compares both sides. An alarm watches the movers.">
+        <path class="way" d="M190 122v62m-8-10l8 10 8-10M190 306v68m-8-10l8 10 8-10" />
+        <path class="pen" d="M294 66h56v146M294 474h56V318" />
+        <path class="wire" d="M56 246h30" />
+
+        <rect class="grey" x="86" y="8" width="208" height="114" />
+        <rect class="navy" x="89" y="11" width="202" height="22" />
+        <text class="title" x="96" y="27">Old server</text>
+        <rect class="sheet" x="100" y="48" width="84" height="58" />
+        <text x="142" y="82">list</text>
+        <rect class="sheet" x="196" y="48" width="84" height="58" />
+        <text x="238" y="82">records</text>
+
+        <rect class="crate" x="86" y="190" width="208" height="112" />
+        <rect class="tape" x="172" y="190" width="36" height="112" />
+        <text class="stencil" x="190" y="256">Movers</text>
+
+        <rect class="sheet" x="86" y="380" width="208" height="92" />
+        <text x="190" y="421">SQL Server</text>
+        <text class="soft" x="190" y="443">a table for each kind</text>
+        <rect class="sheet" x="86" y="480" width="208" height="92" />
+        <text x="190" y="521">Storage</text>
+        <text class="soft" x="190" y="543">photos, scans, tables</text>
+
+        <circle class="round" cx="350" cy="258" r="40" />
+        <path class="tick" d="M332 259l13 14 24-29" />
+        <text x="350" y="336" class="on-line">checker</text>
+
+        <path class="bell" d="M32 222c-11 0-16 8-16 18v11l-6 9h44l-6-9v-11c0-10-5-18-16-18zM26 264h12a6 6 0 0 1-12 0z" />
+        <text x="32" y="292">alarm</text>
+
+        <g class="number">
+            <text x="60" y="88">1</text>
+            <text x="222" y="166">2</text>
+            <text x="222" y="352">3</text>
+            <text x="376" y="196">4</text>
+            <text x="32" y="206">5</text>
+        </g>
+    </svg>
+    </div>
+
+    <h2>What is real, and what isn’t</h2>
+    <div class="real">
+        <div>
+            <h3>Real</h3>
+            <ul>
+                <li>The program. The same C# library runs in your browser and on GitHub.</li>
+                <li>The SQL Server on GitHub, and everything that is done to it there.</li>
+                <li>The numbers under <a href="#/results">Test results</a>. They come straight from the newest run.</li>
+            </ul>
+        </div>
+        <div>
+            <h3>Not real</h3>
+            <ul>
+                <li>The harbour office. A program makes up its records, in the format that the makers of Notes describe. They have never been on a real Notes server.</li>
+                <li>The new database on the first page. It is in your browser’s memory, and gone when you close the page.</li>
+                <li>Azure. The files are stored in Azurite, Microsoft’s own stand-in for Azure’s storage. A complete setup for the real Azure is written and tested, but it has never been switched on, because that costs money.</li>
+            </ul>
+        </div>
+    </div>
+    <details>
+        <summary>For engineers: what it is built with</summary>
+        <p>
+            C# on .NET 10, Blazor WebAssembly, EF Core, SQL Server 2025, Azure Blob Storage (Azurite), Docker, Terraform for the servers of the
+            test and for <a href="@Code/infra/azure">the setup in Azure</a>, Prometheus, Alertmanager, Grafana, Fluent Bit, Elasticsearch,
+            GitHub Actions, CodeQL and Trivy.
+        </p>
+    </details>
 </main>
+
+@code {
+    const string Code = "https://github.com/CheePheng/MovingDay/tree/main";
+}

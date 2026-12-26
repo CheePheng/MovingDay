@@ -89,7 +89,7 @@ public class TestResultsTests : BunitContext
         Assert.Contains("3 hours", page);
         Assert.Contains("0 of 4", page);
         Assert.Contains("1 of 4", page);
-        Assert.Contains("It hasn’t broken yet", page);
+        Assert.Contains("not broken yet", page);
     }
 
     [Fact]

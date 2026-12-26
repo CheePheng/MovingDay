@@ -31,7 +31,9 @@ for (const [device, width, height] of [['computer', 1440, 900], ['phone', 390, 8
   await says('The lights are out');
   await page.locator('.head .go').click();
   await says(/wait for you/);
-  for (const question of await page.locator('.decisions fieldset').all()) await question.locator('button').first().click();
+  const questions = page.locator('.decisions fieldset:not(.answered)');
+  await questions.first().waitFor();
+  while (await questions.count() > 0) await questions.first().locator('button').first().click();
   await page.locator('.head .go').click();
   await says('Everything is there');
   await page.locator('.head .go').click();

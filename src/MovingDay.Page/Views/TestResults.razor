@@ -66,7 +66,7 @@
         @if (results.Interrupted.Example is { } example)
         {
             <section>
-                <h2>The worst moment to die</h2>
+                <h2>The worst possible moment</h2>
                 <p>
                     @(results.Interrupted.Records == 1 ? "Once" : $"{results.Interrupted.Records} times"), a mover was killed when the file of a
                     record was already stored, but the record itself wasn’t. This is one of them, from the movers’ own log. The file gets its
@@ -155,7 +155,7 @@
                     </div>
                     <div>
                         <dt>Until a broken page worked again</dt>
-                        <dd>@(Dora.RecoveryMinutes is { } recovery ? PlainWords.Duration(recovery) : Dora.Failed == 0 ? "It hasn’t broken yet" : "still broken")</dd>
+                        <dd>@(Dora.RecoveryMinutes is { } recovery ? PlainWords.Duration(recovery) : Dora.Failed == 0 ? "not broken yet" : "still broken")</dd>
                     </div>
                     <div>
                         <dt>Releases that repaired something visitors had seen</dt>
