@@ -28,6 +28,9 @@ public abstract class OfficeRecord
     /// <summary>The record that this one answers.</summary>
     public Guid? AnswerTo { get; set; }
 
+    /// <summary>Two people had saved the record at the same time, and this is the version that doesn't count.</summary>
+    public Guid? ReplacedBy { get; set; }
+
     public List<RecordFile> Files { get; set; } = [];
 
     /// <summary>Who may read the record. Nobody listed means everybody.</summary>
@@ -35,10 +38,22 @@ public abstract class OfficeRecord
 
     /// <summary>The records that the text links to.</summary>
     public List<Guid> Links { get; set; } = [];
+
+    /// <summary>What a person decided because the old record wasn't clear.</summary>
+    public List<Decision> Decisions { get; set; } = [];
+
+    /// <summary>Fields that only some old documents have. They are kept as they were.</summary>
+    public List<OtherField> OtherFields { get; set; } = [];
 }
 
 /// <param name="Sha256">The hash of the content, and the name under which it is stored. The same file is stored once.</param>
 public sealed record RecordFile(string Name, int Size, string Sha256);
+
+/// <param name="OldText">What the old record says.</param>
+/// <param name="NewText">What counts from now on. Empty means that the field stays empty.</param>
+public sealed record Decision(string Field, string OldText, string NewText, string DecidedBy, DateTimeOffset DecidedAt);
+
+public sealed record OtherField(string Name, string Text);
 
 public sealed class BerthPermit : OfficeRecord
 {

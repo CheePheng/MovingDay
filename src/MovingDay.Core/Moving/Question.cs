@@ -1,0 +1,26 @@
+namespace MovingDay.Moving;
+
+/// <summary>Why a record has to wait for a person.</summary>
+public enum Why
+{
+    UnclearDate,
+    UnclearAmount,
+    UnclearYesNo,
+    MoreThanOneValue,
+    TwoVersions,
+    CutInTheOldDatabase,
+    UnreadableFile,
+    UnknownContent,
+    UnknownForm,
+}
+
+/// <summary>Something in an old document that can't be moved without guessing.</summary>
+/// <param name="Record">The record that the answer has to name.</param>
+/// <param name="OldText">What the old document says.</param>
+public sealed record Question(Guid Record, string Field, string OldText, Why Why);
+
+/// <param name="Text">
+/// The right value, or nothing to leave the field empty. For two versions: the ID of the one that counts. For an unknown form: the
+/// name of a known one. For everything else, any text means “go on without it”.
+/// </param>
+public sealed record Answer(Guid Record, string Field, string Text, string By, DateTimeOffset At);

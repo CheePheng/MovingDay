@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Security.Cryptography;
 using MovingDay.Notes;
 using MovingDay.Records;
@@ -9,16 +11,27 @@ namespace MovingDay.Moving;
 /// <param name="Contents">What is in the files of the record, by hash.</param>
 public sealed record Conversion(OfficeRecord? Record, IReadOnlyList<Question> Questions, IReadOnlyDictionary<string, ReadOnlyMemory<byte>> Contents);
 
-/// <summary>Something in an old document that can't be moved without guessing.</summary>
-public sealed record Question(string Field, string OldText);
-
-/// <summary>Turns a document of Notes into a record of the new database.</summary>
-public sealed class Converter
+/// <summary>
+/// Turns a document of Notes into a record of the new database. It never guesses and never leaves something out without a word: what it
+/// can't place becomes a question, or is kept as it was (<see cref="OfficeRecord.OtherFields"/>).
+/// </summary>
+/// <param name="otherVersions">Documents that are another version of a record, each with the ID of that record.</param>
+public sealed class Converter(IEnumerable<Answer>? answers = null, IReadOnlyDictionary<Guid, Guid>? otherVersions = null)
 {
+    static readonly HashSet<string> Forms = ["Berth Permit", "Permit", "Repair Order", "Complaint", "Incident Report", "Letter", "Reply"];
+
+    readonly Dictionary<(Guid, string), Answer> answers = (answers ?? []).ToDictionary(answer => (answer.Record, answer.Field));
+    readonly IReadOnlyDictionary<Guid, Guid> otherVersions = otherVersions ?? new Dictionary<Guid, Guid>();
+    readonly HashSet<Guid> haveOtherVersions = [.. otherVersions?.Values ?? []];
+
     public Conversion Convert(NotesDocument document)
     {
-        var old = new Fields(document);
-        OfficeRecord record = document.Form switch
+        var old = new Fields(document, answers);
+        var replacedBy = ReplacedBy(document, old);
+        if (document.IsTruncated) old.Agreed(document.Id, "Record", "", Why.CutInTheOldDatabase);
+
+        var form = Forms.Contains(document.Form) ? document.Form : old.Asked(document.Id, "Form", document.Form, Why.UnknownForm, Forms.Contains);
+        OfficeRecord record = form switch
         {
             "Berth Permit" or "Permit" => new BerthPermit // the form had a shorter name until 2004
             {
@@ -47,7 +60,7 @@ public sealed class Converter
             {
                 HappenedAt = old.Moment("HappenedAt"),
                 Place = old.Text("Place"),
-                Injured = (int?)old.Amount("Injured"),
+                Injured = old.Number("Injured"),
                 Witnesses = old.Texts("Witnesses"),
             },
             "Letter" => new Letter { Recipient = old.Text("SendTo"), SentOn = old.Date("DateSent") },
@@ -62,48 +75,132 @@ public sealed class Converter
         record.CreatedBy = old.Person("DocAuthor") ?? Name(document.ChangedBy.FirstOrDefault()) ?? "";
         record.ChangedAt = document.Changed.Instant ?? default;
         record.ChangedBy = Name(document.ChangedBy.LastOrDefault()) ?? "";
-        record.AnswerTo = document.Parent;
+        record.AnswerTo = document.IsConflict ? null : document.Parent;
+        record.ReplacedBy = replacedBy;
         record.Readers = [.. document.Readers.Select(reader => PersonName.Of(reader).Full)];
 
         var contents = new Dictionary<string, ReadOnlyMemory<byte>>();
         foreach (var file in document.Files)
         {
+            if (!file.IsReadable)
+            {
+                old.Agreed(document.Id, $"File {file.StoredAs}", file.Name, Why.UnreadableFile);
+                continue;
+            }
+
             var hash = System.Convert.ToHexStringLower(SHA256.HashData(file.Bytes.Span));
             contents[hash] = file.Bytes;
             record.Files.Add(new RecordFile(file.Name, file.Bytes.Length, hash));
         }
 
-        if (document.RichText("Body") is { } body)
+        if (old.RichText("Body") is { } body)
         {
             var text = RichText.Convert(body, document.Files);
+            foreach (var unknown in text.Unknown) old.Agreed(document.Id, "Body", unknown, Why.UnknownContent);
             record.Body = text.Html;
             record.Links = [.. text.Links];
         }
 
-        return new Conversion(record, [], contents);
+        record.OtherFields = old.Rest();
+        record.Decisions = old.Decisions;
+        return new Conversion(old.Questions.Count == 0 ? record : null, old.Questions, contents);
     }
 
+    /// <summary>Two people saved the same record at the same time. Both versions move, but somebody has to say which one counts.</summary>
+    Guid? ReplacedBy(NotesDocument document, Fields old)
+    {
+        var record = otherVersions.TryGetValue(document.Id, out var original) ? original : document.Id;
+        if (record == document.Id && !haveOtherVersions.Contains(document.Id)) return null;
+        return old.Asked(record, "Version", "", Why.TwoVersions, text => Guid.TryParse(text, out _)) is { } counts && Guid.Parse(counts) != document.Id
+            ? Guid.Parse(counts)
+            : null;
+    }
+
+    [return: NotNullIfNotNull(nameof(text))]
     static string? Name(string? text) => text is null ? null : PersonName.Of(text).Full;
 
-    /// <summary>Reads the fields of a document, whatever type they had in the year it was written.</summary>
-    sealed class Fields(NotesDocument document)
+    /// <summary>Reads the fields of a document, whatever type they had in the year it was written, and remembers which ones were read.</summary>
+    sealed class Fields(NotesDocument document, Dictionary<(Guid, string), Answer> answers)
     {
-        public string? Text(string name) => document.Text(name);
+        readonly HashSet<string> read = new(StringComparer.OrdinalIgnoreCase);
 
-        public List<string> Texts(string name) => [.. document.Texts(name).Where(text => text.Length > 0)];
+        public List<Question> Questions { get; } = [];
 
-        public decimal? Amount(string name) =>
-            document.Numbers(name) is [var number, ..] ? number : document.Text(name) is { } text ? OldWords.Money(text) : null;
+        public List<Decision> Decisions { get; } = [];
 
-        public DateOnly? Date(string name) =>
-            document.Times(name) is [var time, ..] ? time.Date : document.Text(name) is { } text ? OldWords.Date(text) : null;
+        public string? Text(string name) => Single(name, Why.MoreThanOneValue, item => item.Shown, text => text);
 
-        public DateTimeOffset? Moment(string name) => document.Times(name) is [var time, ..] ? time.Instant : null;
+        public string? Person(string name) => Name(Text(name));
 
-        public bool YesNo(string name) => document.Text(name) is { } text && OldWords.YesNo(text) == true;
+        public decimal? Amount(string name) => Single(name, Why.UnclearAmount, item => item.Numbers is [var number] ? number : Words(item, OldWords.Money), OldWords.Money);
 
-        public string? Person(string name) => Name(document.Text(name));
+        public int? Number(string name) => (int?)Single(name, Why.UnclearAmount, item => Whole(item.Numbers is [var number] ? number : Words(item, OldWords.Money)), text => Whole(OldWords.Money(text)));
 
-        public List<string> People(string name) => [.. Texts(name).Select(person => PersonName.Of(person).Full)];
+        public DateOnly? Date(string name) => Single(name, Why.UnclearDate, item => item.Times is [var time] ? time.Date : Words(item, OldWords.Date), OldWords.Date);
+
+        public DateTimeOffset? Moment(string name) => Single(name, Why.UnclearDate, item => item.Times is [var time] ? time.Instant : null, Instant);
+
+        public bool YesNo(string name) => Single(name, Why.UnclearYesNo, item => Words(item, OldWords.YesNo), OldWords.YesNo) ?? false;
+
+        public List<string> Texts(string name) => [.. (Take(name)?.Texts ?? []).Where(text => text.Length > 0)];
+
+        public List<string> People(string name) => [.. Texts(name).Select(person => Name(person))];
+
+        public System.Xml.Linq.XElement? RichText(string name) => Take(name)?.RichText;
+
+        /// <summary>The fields that nobody has asked for. Those with a $ belong to Notes itself.</summary>
+        public List<OtherField> Rest() =>
+        [
+            .. document.Items
+                .Where(item => !read.Contains(item.Name) && !item.IsReaders && !item.Name.StartsWith('$') && item.Shown.Length > 0)
+                .Select(item => new OtherField(item.Name, item.Shown)),
+        ];
+
+        /// <summary>The answer to a question, or null as long as there is none that makes sense.</summary>
+        public string? Asked(Guid record, string field, string oldText, Why why, Func<string, bool> makesSense)
+        {
+            if (answers.TryGetValue((record, field), out var answer) && makesSense(answer.Text))
+            {
+                Decisions.Add(new Decision(field, oldText, answer.Text, Name(answer.By), answer.At));
+                return answer.Text;
+            }
+
+            Questions.Add(new Question(record, field, oldText, why));
+            return null;
+        }
+
+        /// <summary>Somebody has to agree, with whatever words.</summary>
+        public void Agreed(Guid record, string field, string oldText, Why why) => Asked(record, field, oldText, why, _ => true);
+
+        /// <summary>The one value of a field. If it can't be read, or if there are more of them, a person is asked.</summary>
+        T? Single<T>(string name, Why why, Func<NotesItem, T?> value, Func<string, T?> words)
+        {
+            if (Take(name) is not { Count: > 0 } item) return default;
+            if (item.Count == 1 && value(item) is { } found) return found;
+            var answer = Asked(document.Id, name, item.Shown, item.Count > 1 ? Why.MoreThanOneValue : why, text => text.Length == 0 || words(text) is not null);
+            return answer is { Length: > 0 } ? words(answer) : default;
+        }
+
+        NotesItem? Take(string name)
+        {
+            read.Add(name);
+            return document.Item(name);
+        }
+
+        static T? Words<T>(NotesItem item, Func<string, T?> words) => item.Texts is [var text] ? words(text) : default;
+
+        static decimal? Whole(decimal? number) => number is { } value && decimal.IsInteger(value) ? value : null;
+
+        static DateTimeOffset? Instant(string text)
+        {
+            try
+            {
+                return NotesTime.Parse(text).Instant;
+            }
+            catch (FormatException)
+            {
+                return DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out var moment) ? moment : null;
+            }
+        }
     }
 }

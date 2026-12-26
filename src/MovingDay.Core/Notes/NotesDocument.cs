@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Xml.Linq;
 
 namespace MovingDay.Notes;
@@ -70,6 +71,12 @@ public sealed record NotesItem
     public IReadOnlyList<NotesTime> Times { get; init; } = [];
 
     public XElement? RichText { get; init; }
+
+    /// <summary>How many values the field has. An empty text is none.</summary>
+    public int Count => Texts.Count(text => text.Length > 0) + Numbers.Count + Times.Count;
+
+    /// <summary>All values as one text.</summary>
+    public string Shown => string.Join("; ", Texts.Where(text => text.Length > 0).Concat(Numbers.Select(number => number.ToString(CultureInfo.InvariantCulture))).Concat(Times.Select(time => time.ToString())));
 
     public static NotesItem Of(string name, params string[] texts) => new() { Name = name, Texts = texts };
 
