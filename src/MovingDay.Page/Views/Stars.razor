@@ -1,0 +1,11 @@
+<div class="stars">
+    <h2>Look inside</h2>
+    @foreach (var star in Story.Stars.Take(6))
+    {
+        <button class="@(star == Story.Opened?.Id ? "open" : "")" @onclick="() => Story.Open(star)">@Story.Crates.First(crate => crate.Id == star).Title</button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public required MoveStory Story { get; set; }
+}

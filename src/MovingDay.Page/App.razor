@@ -1,1 +1,83 @@
-<h1>Moving Day</h1>
+@implements IDisposable
+@inject NavigationManager Navigation
+@inject IJSRuntime Browser
+
+<div class="page @story.Stage">
+    <Hero Story="story" IsSmall="@(tab != "")" OnStart="StartAsync" />
+    @if (tab == "how")
+    {
+        <HowItWorks />
+    }
+    else
+    {
+        <main id="move">
+            <StageHead Story="story" />
+            <PackingList Story="story" />
+            @if (story.Stage == Stage.Questions)
+            {
+                <Decisions Story="story" />
+            }
+            <Stars Story="story" />
+            <div class="pair" id="record">
+                <OldRecord Document="story.Opened!.Old" />
+                <Tally Story="story" />
+                <NewRecord Story="story" />
+            </div>
+            <WhatIf Story="story" />
+        </main>
+    }
+    <footer>
+        <p>Port Otter is made up, and so are its people, its boats and its otters. The program is real: <a href="https://github.com/CheePheng/MovingDay">look at the code</a>.</p>
+    </footer>
+</div>
+
+@code {
+    /// <summary>The page doesn't have to be drawn again for each of a few hundred records.</summary>
+    const int Milliseconds = 45;
+
+    readonly MoveStory story = new(static (pace, stop) => Task.Delay(pace == Pace.Move ? 85 : 1, stop));
+    string tab = "";
+    long drawn;
+    Stage stage;
+
+    protected override void OnInitialized()
+    {
+        story.Open(story.Stars[0]);
+        story.Changed += Draw;
+        Navigation.LocationChanged += Go;
+        Go(Navigation.Uri);
+    }
+
+    async Task StartAsync()
+    {
+        await Browser.InvokeVoidAsync("show", "move");
+        if (story.Stage is Stage.Packed or Stage.PowerCut) await story.StartAsync();
+    }
+
+    void Draw()
+    {
+        if (story.Stage == stage && Environment.TickCount64 - drawn < Milliseconds) return;
+        (stage, drawn) = (story.Stage, Environment.TickCount64);
+        InvokeAsync(StateHasChanged);
+    }
+
+    void Go(object? sender, LocationChangedEventArgs change)
+    {
+        Go(change.Location);
+        StateHasChanged();
+    }
+
+    /// <summary>#/how is a tab, and #/record/ID opens a record. Links inside the records use it, too.</summary>
+    void Go(string address)
+    {
+        var parts = (address.Split('#') is [_, var place, ..] ? place : "").Trim('/').Split('/');
+        tab = parts[0] == "record" ? "" : parts[0];
+        if (parts is ["record", var id] && Guid.TryParse(id, out var record) && story.Crates.Any(crate => crate.Id == record)) story.Open(record);
+    }
+
+    public void Dispose()
+    {
+        story.Changed -= Draw;
+        Navigation.LocationChanged -= Go;
+    }
+}

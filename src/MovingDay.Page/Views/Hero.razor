@@ -1,0 +1,38 @@
+@* The same text stands in wwwroot/index.html, where it is visible while the program is still loading. A test compares the two. *@
+<header class="box @(IsSmall ? "small" : "")">
+    <nav>
+        <a class="brand" href="#/">Moving Day</a>
+        <a href="#/">The move</a>
+        <a href="#/how">How it works</a>
+        <a href="https://github.com/CheePheng/MovingDay">Code</a>
+    </nav>
+    @if (!IsSmall)
+    {
+        <div class="lid">
+            <div>
+                <h1>The office moves. Nothing gets lost.</h1>
+                <p>Port Otter’s harbour office has kept its records on one old Lotus Notes server since 1998. It will be switched off at the end of the year. Watch @Story.Crates.Count records move into a new database, pull the plug in the middle, and see whether anything is missing.</p>
+                <button class="start" @onclick="OnStart">@(Story.Stage == Stage.Packed ? "Start the move" : "Back to the move")</button>
+                <p class="note">The real C# program runs in your browser. Only the harbour is made up.</p>
+            </div>
+            <dl class="label">
+                <dt>From</dt>
+                <dd>Lotus Notes<small>Port Otter Harbour Office, Malaysia</small></dd>
+                <dt>To</dt>
+                <dd>SQL Server and Azure<small>one table for each kind of record, files in storage</small></dd>
+                <dt>Content</dt>
+                <dd>@Story.Crates.Count records, @Story.Files files<small>permits, repairs, complaints, incidents, letters</small></dd>
+                <dt>Please note</dt>
+                <dd class="pen">Bring everything, and don’t guess. If something isn’t clear, ask me.<small>Rosa Lindqvist, harbour master</small></dd>
+            </dl>
+        </div>
+    }
+</header>
+
+@code {
+    [Parameter, EditorRequired] public required MoveStory Story { get; set; }
+
+    [Parameter] public bool IsSmall { get; set; }
+
+    [Parameter] public EventCallback OnStart { get; set; }
+}

@@ -1,0 +1,49 @@
+<article class="notes" aria-label="On the old server">
+    <div class="notes-title"><span>@Document.Text("Subject") - Harbour Records</span><i>_</i><i>□</i><i>×</i></div>
+    <div class="notes-menu" aria-hidden="true"><span>File</span><span>Edit</span><span>View</span><span>Create</span><span>Actions</span><span>Text</span><span>Help</span></div>
+    <div class="notes-paper">
+        <div class="notes-form"><b>@Document.Form</b><span>Port Otter Harbour Office</span></div>
+        <table>
+            @foreach (var item in Document.Items.Where(item => item.RichText is null && !item.Name.StartsWith('$')))
+            {
+                <tr>
+                    <th>@Label(item.Name):</th>
+                    <td><span>@((MarkupString)Value(item))</span></td>
+                </tr>
+            }
+        </table>
+        <div class="notes-text">@((MarkupString)OldHtml.Of(Document))</div>
+    </div>
+    <div class="notes-status"><span>Created @Shown(Document.Created) by @PlainWords.Name(Document.ChangedBy[0])</span><span>Saved @Document.Version @(Document.Version == 1 ? "time" : "times")</span></div>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public required NotesDocument Document { get; set; }
+
+    static readonly Dictionary<string, string> Labels = new()
+    {
+        ["DocNo"] = "No.",
+        ["DocAuthor"] = "Author",
+        ["DocReaders"] = "Readers",
+        ["BoatLength"] = "Length",
+        ["DateFrom"] = "From",
+        ["DateTo"] = "To",
+        ["ApprovedBy"] = "Approved by",
+        ["DateDue"] = "Due",
+        ["DateDone"] = "Done",
+        ["ComplaintFrom"] = "Complaint from",
+        ["HappenedAt"] = "Happened",
+        ["SendTo"] = "To",
+        ["DateSent"] = "Sent",
+        ["OldFileNo"] = "Old file no.",
+    };
+
+    static string Label(string item) => Labels.GetValueOrDefault(item, item);
+
+    static string Value(NotesItem item) => OldHtml.Safe(item.Times.Count > 0 ? string.Join("; ", item.Times.Select(Shown)) : item.Shown).Replace("\n", "<br>", StringComparison.Ordinal);
+
+    /// <summary>As the old server showed it, with the time zone of that server.</summary>
+    static string Shown(NotesTime time) => time.Instant is { } moment
+        ? string.Create(CultureInfo.InvariantCulture, $"{moment:dd/MM/yyyy HH:mm:ss} GMT+{moment.Offset.Hours}")
+        : time.Date?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "";
+}

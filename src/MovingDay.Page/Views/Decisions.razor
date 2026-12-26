@@ -1,0 +1,18 @@
+<section class="decisions">
+    @foreach (var question in Story.Questions)
+    {
+        var (ask, because) = PlainWords.Of(question);
+        <fieldset class="@(Story.HasAnswer(question) ? "answered" : "")">
+            <legend>@ask</legend>
+            <p>@because <a href="#/record/@question.Record.ToString("N")">See the record</a></p>
+            @foreach (var choice in Story.ChoicesFor(question))
+            {
+                <button type="button" aria-pressed="@(Story.HasAnswer(question, choice) ? "true" : "false")" @onclick="() => Story.Answer(question, choice)">@choice.Label</button>
+            }
+        </fieldset>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public required MoveStory Story { get; set; }
+}

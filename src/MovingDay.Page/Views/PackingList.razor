@@ -1,0 +1,26 @@
+<div class="crates" role="img" aria-label="The packing list: @Story.Moved of @Story.Crates.Count records have moved">
+    @foreach (var crate in Story.Crates)
+    {
+        <i class="crate @Name(crate.State) @(crate.Id == Story.Opened?.Id ? "open" : "")" title="@crate.Title" @onclick="() => Story.Open(crate.Id)"></i>
+    }
+</div>
+<p class="legend">
+    <span><i class="crate waiting"></i> waiting</span>
+    <span><i class="crate moved"></i> moved</span>
+    <span><i class="crate held"></i> needs you</span>
+    <span><i class="crate checked"></i> moved and checked</span>
+    <span><i class="crate damaged"></i> damaged</span>
+</p>
+
+@code {
+    [Parameter, EditorRequired] public required MoveStory Story { get; set; }
+
+    static string Name(CrateState state) => state switch
+    {
+        CrateState.Moved => "moved",
+        CrateState.Held => "held",
+        CrateState.Checked => "checked",
+        CrateState.Damaged => "damaged",
+        _ => "waiting",
+    };
+}

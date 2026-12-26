@@ -1,0 +1,21 @@
+<section class="whatif">
+    <h2>What happens if …</h2>
+    @if (Story.Possible.Count == 0)
+    {
+        <p>As soon as everything has moved, you can damage this record here. All of this really happens when offices move.</p>
+    }
+    else
+    {
+        <p>All of this really happens when offices move. Damage the record above, and see whether the checker notices.</p>
+        <div>
+            @foreach (var accident in Story.Possible)
+            {
+                <button @onclick="() => Story.BreakAsync(accident)"><b>… @accident.WhatIf</b><span>@accident.Story</span></button>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public required MoveStory Story { get; set; }
+}

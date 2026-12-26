@@ -1,0 +1,95 @@
+<article class="new" aria-label="In the new home">
+    @if (Story.Opened?.New is { } record)
+    {
+        <p class="kind">@PlainWords.Label(record.Kind) @Text("Number")</p>
+        <h3 class="@Css("Title")">@Text("Title")</h3>
+        @if (record.Readers.Count > 0 || Is("Readers"))
+        {
+            <p class="private @Css("Readers")">@(record.Readers.Count == 0 ? "Everybody can read this" : $"Only for {string.Join(", ", record.Readers.Select(PlainWords.Name))}")</p>
+        }
+        @if (record.Columns["ReplacedBy"] is Guid other)
+        {
+            <p class="kept">This version doesn’t count. <a href="#/record/@other.ToString("N")">Here is the one that does</a>.</p>
+        }
+        <dl>
+            @foreach (var (column, value) in record.Columns.Where(column => !Elsewhere.Contains(column.Key)))
+            {
+                <div class="@Css(column)">
+                    <dt>@PlainWords.Label(column)</dt>
+                    <dd>@Shown(column, value)</dd>
+                </div>
+            }
+            @if (record.Columns["AnswerTo"] is Guid letter)
+            {
+                <div><dt>Answers</dt><dd><a href="#/record/@letter.ToString("N")">@(Story.Crates.FirstOrDefault(crate => crate.Id == letter)?.Title ?? "a record")</a></dd></div>
+            }
+            else if (Is("AnswerTo"))
+            {
+                <div class="different"><dt>Answers</dt><dd>nothing</dd></div>
+            }
+            @foreach (var field in record.OtherFields)
+            {
+                <div><dt>@field.Name</dt><dd>@field.Text</dd></div>
+            }
+        </dl>
+        <div class="body @(Is("Body") || Is("Links") ? "different" : "")">@((MarkupString)NewHtml.Of((string)record.Columns["Body"]!))</div>
+        @if (record.Files.Count > 0)
+        {
+            <ul class="files">
+                @foreach (var (file, i) in record.Files.Select((file, i) => (file, i)))
+                {
+                    var content = Story.File(file.Sha256);
+                    <li class="@Css($"File {i + 1}")">
+                        @if (content is null)
+                        {
+                            <span class="lost">not there</span>
+                        }
+                        else if (file.Name.EndsWith(".BMP", StringComparison.Ordinal))
+                        {
+                            <img src="data:image/bmp;base64,@Convert.ToBase64String(content)" alt="" width="96" height="72">
+                        }
+                        else
+                        {
+                            <a download="@file.Name" href="data:application/pdf;base64,@Convert.ToBase64String(content)">PDF</a>
+                        }
+                        <span>@file.Name <small>@(content?.Length ?? 0) bytes</small></span>
+                    </li>
+                }
+            </ul>
+        }
+        @foreach (var decision in record.Decisions)
+        {
+            <p class="kept">@PlainWords.Name(decision.DecidedBy) decided: @(decision.OldText.Length > 0 ? $"“{decision.OldText}”: " : "")@(decision.Field == "Version" ? "the other version counts" : decision.NewText.Length > 0 ? decision.NewText : "leave it empty").</p>
+        }
+        <p class="who">Written by @Shown("CreatedBy", record.Columns["CreatedBy"]) on @Shown("CreatedAt", record.Columns["CreatedAt"]). Last changed by @Shown("ChangedBy", record.Columns["ChangedBy"]) on @Shown("ChangedAt", record.Columns["ChangedAt"]).</p>
+    }
+    else
+    {
+        <p class="empty">Nothing here yet</p>
+    }
+</article>
+
+@code {
+    [Parameter, EditorRequired] public required MoveStory Story { get; set; }
+
+    static readonly HashSet<string> Elsewhere = ["Version", "Number", "Title", "Body", "CreatedAt", "CreatedBy", "ChangedAt", "ChangedBy", "AnswerTo", "ReplacedBy"];
+
+    bool Is(string fact) => Story.Opened!.Facts.Any(one => one.Name == fact && !one.IsSame);
+
+    string Css(string fact) => Is(fact) ? "different" : "";
+
+    string? Text(string column) => Story.Opened!.New!.Columns[column] as string;
+
+    static string Shown(string column, object? value) => value switch
+    {
+        null => "not given",
+        decimal metres when column == "LengthInMetres" => string.Create(CultureInfo.InvariantCulture, $"{metres:0.##} m"),
+        decimal amount => string.Create(CultureInfo.InvariantCulture, $"RM {amount:#,0.00}"),
+        DateOnly day => day.ToString("d MMMM yyyy", CultureInfo.InvariantCulture),
+        DateTimeOffset moment => moment.ToString("d MMMM yyyy, HH:mm", CultureInfo.InvariantCulture),
+        bool yes => yes ? "yes" : "no",
+        string name when column is "CreatedBy" or "ChangedBy" or "ApprovedBy" => PlainWords.Name(name),
+        IEnumerable<string> list => string.Join(", ", column == "Crew" ? list.Select(PlainWords.Name) : list),
+        _ => string.Create(CultureInfo.InvariantCulture, $"{value}"),
+    };
+}

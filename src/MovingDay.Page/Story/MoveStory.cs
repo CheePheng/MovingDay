@@ -273,6 +273,7 @@ public sealed class MoveStory
                 if (crates[record].IsThere) MovedTwice++;
                 crates[record].State = CrateState.Moved;
                 halfway.Remove(record);
+                if (Opened?.Id == record) Open(record);
                 break;
             case MoverStep.Held: crates[record].State = CrateState.Held; break;
         }

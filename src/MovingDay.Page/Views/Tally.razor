@@ -1,0 +1,30 @@
+<section class="tally" aria-label="What the checker compares">
+    @if (Story.Opened is { New: null } gone)
+    {
+        <h3>The checker</h3>
+        <p>@(Story.Crates.First(crate => crate.Id == gone.Id).State == CrateState.Damaged ? "The old server lists this record, but it isn’t in the new home." : "It compares the two sides as soon as the record has moved.")</p>
+    }
+    else if (Story.Opened is { } open)
+    {
+        <h3>@open.Facts.Count facts, @(Wrong == 0 ? "all the same" : Wrong == 1 ? "one is wrong" : $"{Wrong} are wrong")</h3>
+        <ul>
+            @foreach (var fact in open.Facts.OrderBy(fact => fact.IsSame))
+            {
+                <li class="@(fact.IsSame ? "" : "different")">
+                    @PlainWords.Label(fact.Name)
+                    @if (!fact.IsSame)
+                    {
+                        <small><b>Old</b> @(fact.Old ?? "nothing")</small>
+                        <small><b>New</b> @(fact.New ?? "nothing")</small>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public required MoveStory Story { get; set; }
+
+    int Wrong => Story.Opened!.Facts.Count(fact => !fact.IsSame);
+}
