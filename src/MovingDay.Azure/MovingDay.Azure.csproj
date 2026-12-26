@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Azure.Storage.Blobs" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <ProjectReference Include="../MovingDay.Core/MovingDay.Core.csproj" />
+    <InternalsVisibleTo Include="MovingDay.Azure.Tests" />
+  </ItemGroup>
+</Project>
