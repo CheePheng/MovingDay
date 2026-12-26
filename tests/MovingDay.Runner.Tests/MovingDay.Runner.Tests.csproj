@@ -4,6 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
+    <ProjectReference Include="../MovingDay.Lab/MovingDay.Lab.csproj" />
     <ProjectReference Include="../../src/MovingDay.Runner/MovingDay.Runner.csproj" />
     <Using Include="Xunit" />
     <Compile Include="../MovingDay.Tests/Homes/ShakyHome.cs" Link="ShakyHome.cs" />
