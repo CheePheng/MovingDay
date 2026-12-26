@@ -15,6 +15,7 @@ public class AccidentTests
         .. Documents,
         Old.Document("Repair Order", Of("DocNo", "R-8"), Of("Subject", "Ropes & chains"), Of("Cost", "as agreed"),
             Old.Body("<par>Cost: <run><font style='strikethrough'/>RM 300</run> RM 450</par><par>Thanks</par>")) with { Id = Id(8) },
+        Old.Document("Permit", Of("DocNo", "P-9"), Of("Subject", "Waiting for a berth"), Of("BoatLength", 5m)) with { Id = Id(9) },
     ];
 
     static readonly Answer Agreed = new(Id(8), "Cost", "450.00", "Rosa Lindqvist/Harbour/PortOtter", DateTimeOffset.UnixEpoch);
@@ -56,7 +57,7 @@ public class AccidentTests
     [InlineData("day", 1, "StartsOn")]
     [InlineData("zone", 1, "CreatedAt")]
     [InlineData("cut", 8, "Body")]
-    [InlineData("letters", 1, "Boat")]
+    [InlineData("letters", 1, "Owner")] // Zoë survives in a Western European column, Nguyễn doesn't
     [InlineData("first-only", 3, "Crew")]
     [InlineData("file-lost", 4, "File 1")]
     [InlineData("file-half", 4, "File 1")]
@@ -68,7 +69,7 @@ public class AccidentTests
     [InlineData("ampersand", 8, "Title")]
     [InlineData("phone", 5, "Phone")]
     [InlineData("author", 1, "CreatedBy")]
-    [InlineData("zero", 4, null)]
+    [InlineData("zero", 9, "Fee")]
     [InlineData("zero", 6, null)]
     [InlineData("field", 4, "OtherFields")]
     [InlineData("guess", 8, "Cost")]

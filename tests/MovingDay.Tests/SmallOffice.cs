@@ -32,7 +32,7 @@ static class SmallOffice
             Of("DateDone", NotesTime.Parse("20120319T164500,07+08")), Of("Crew", "Ben Achterberg/Harbour/PortOtter", "CN=Tan Wei Ming/O=PortOtter"), Old.Body("<par>New lamp</par>")) with { Id = Id(3) },
         Old.Document("Incident Report", Of("DocNo", "I-4"), Of("Subject", "Fog"), Of("DocAuthor", "Rosa Lindqvist/Harbour/PortOtter"), Of("HappenedAt", NotesTime.Parse("20120311T234500,52-0330")), Of("Place", "Pier 4"), Of("Injured", 1m),
             Of("Witnesses", "José", "Old; Ibrahim"), Of("DocReaders", "[Safety]", "Rosa Lindqvist/Harbour/PortOtter") with { IsReaders = true }, Of("Weather", "fog", "rain"),
-            Old.Body("<par>See <doclink document='00000001000000000000000000000000' description='the permit'/>, <attachmentref name='PHOTO.BMP'/></par>")) with
+            Old.Body("<par>See <doclink document='00000001000000000000000000000000' description='the permit'/>, <attachmentref name='PHOTO.BMP'/> and <attachmentref name='ATT7Q2KD.BMP' displayname='PHOTO.BMP'/></par>")) with
         {
             Id = Id(4),
             Files = [Photo, new("PHOTO.BMP", "ATT7Q2KD.BMP", "other"u8.ToArray())],
