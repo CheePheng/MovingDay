@@ -1,0 +1,246 @@
+name: Moving Day
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# On main, one run waits for the other. So the newest version is always the last one to go online.
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+defaults:
+  run:
+    shell: bash # -eo pipefail, so a command that fails before a pipe fails the step
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  tests:
+    name: Tests, with a real SQL Server
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - &code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &dotnet
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: Directory.Packages.props
+      - &servers
+        name: SQL Server and the storage emulator
+        run: scripts/servers.sh >> "$GITHUB_ENV"
+      - run: dotnet build
+      - name: Tests, and none of them may be skipped
+        run: |
+          mkdir -p artifacts
+          dotnet test --no-build | tee artifacts/tests.txt
+          number() { grep -oP "^\s+$1: \K\d+" artifacts/tests.txt | tail -1; }
+          [ "$(number skipped)" = 0 ] || { echo "::error::$(number skipped) tests were skipped"; exit 1; }
+          jq -n --argjson total "$(number total)" '{$total}' > artifacts/tests.json
+        env:
+          STORMS: "5000"
+      - name: Code style
+        run: dotnet format --verify-no-changes --no-restore
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tests
+          path: artifacts/tests.json
+
+  page:
+    name: Build the page
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *code
+      - *dotnet
+      - run: dotnet publish src/MovingDay.Page -c Release -o artifacts/page
+      - name: Its address ends with the name of the repository
+        run: sed -i "s|<base href=\"/\">|<base href=\"/${GITHUB_REPOSITORY#*/}/\">|" artifacts/page/wwwroot/index.html
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: page
+          path: artifacts/page/wwwroot
+
+  setup:
+    name: Check the Terraform files, the alarms and the scripts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *code
+      - run: scripts/tools.sh terraform trivy actionlint
+      - run: scripts/check-setup.sh
+
+  weaknesses:
+    name: Look for weaknesses in the code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - *code
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: csharp, javascript-typescript, actions
+          build-mode: none
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+
+  lab:
+    name: Move 40,000 records while things break
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - *code
+      - *dotnet
+      - run: scripts/tools.sh terraform trivy
+      - name: Make up a password
+        run: |
+          password=Aa1$(openssl rand -hex 16)
+          echo "::add-mask::$password"
+          echo "LAB_PASSWORD=$password" >> "$GITHUB_ENV"
+      - name: Set up the servers, and pack 40,000 records
+        run: scripts/lab/1-start.sh 40000
+      - name: Look for known weaknesses in the image
+        run: trivy image --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 movingday:lab
+      - name: "Saturday: somebody kills the movers"
+        run: scripts/lab/2-saturday.sh
+      - name: "Sunday: the database loses its power"
+        run: scripts/lab/3-sunday.sh
+      - name: "Accidents: who checks the checker?"
+        run: scripts/lab/4-accidents.sh 20
+      - name: Collect the results, and take a picture of the dashboard
+        run: |
+          node scripts/lab/collect.mjs artifacts/results artifacts/lab.json
+          npm ci --prefix scripts/browser
+          sunday() { jq "(.sunday.timeline | $1).at" artifacts/lab.json; }
+          node scripts/browser/picture.mjs $(($(sunday first) - 10000)) $(($(sunday last) + 10000)) artifacts/dashboard.png
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lab
+          path: |
+            artifacts/lab.json
+            artifacts/dashboard.png
+      - name: What the servers said
+        if: failure()
+        run: |
+          mkdir -p artifacts/logs
+          docker ps -a
+          for name in $(docker ps -a --format '{{.Names}}'); do docker logs "$name" > "artifacts/logs/$name.txt" 2>&1 || true; done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: logs
+          path: |
+            artifacts/logs
+            artifacts/results
+
+  plan:
+    name: Which tests and which code are new
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+    steps:
+      - &history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - *dotnet
+      - run: scripts/proof.sh read
+      - id: plan
+        run: |
+          dotnet build src/MovingDay.History
+          jobs=$(git log --reverse --format=%H%x09%cI%x09%s | dotnet run --no-build --project src/MovingDay.History -- plan artifacts/replay.txt 10)
+          echo "jobs=$jobs" >> "$GITHUB_OUTPUT"
+
+  replay:
+    name: Was the test there before the code? Part ${{ strategy.job-index }}
+    needs: plan
+    if: needs.plan.outputs.jobs != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        commits: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    steps:
+      - *history
+      - *dotnet
+      - *servers
+      - run: scripts/replay.sh artifacts/replay.txt ${{ matrix.commits }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: replay-${{ strategy.job-index }}
+          path: artifacts/replay.txt
+
+  online:
+    name: Put the page online, and visit it
+    needs: [tests, page, setup, weaknesses, lab, plan, replay]
+    if: github.ref == 'refs/heads/main' && !cancelled() && !failure() # the replay is skipped if there is nothing new
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      contents: write # for the branch "proof"
+      pages: write
+      id-token: write
+    steps:
+      - *history
+      - *dotnet
+      - run: scripts/proof.sh read
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: page
+          path: artifacts/site
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: "{tests,lab}"
+          merge-multiple: true
+          path: artifacts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: replay-*
+          path: artifacts/replays
+      - name: Put the results into the page
+        run: |
+          mkdir -p artifacts/replays
+          find artifacts/replays -name replay.txt -exec cat {} + >> artifacts/replay.txt
+          dotnet build src/MovingDay.History
+          git log --reverse --format=%H%x09%cI%x09%s | dotnet run --no-build --project src/MovingDay.History -- report artifacts/replay.txt artifacts/deployments.txt > artifacts/history.json
+          jq -s '.[0] + {tests: .[1].total, history: .[2]}' artifacts/lab.json artifacts/tests.json artifacts/history.json > artifacts/site/results.json
+          cp artifacts/dashboard.png artifacts/site/
+      - name: Play the whole story, before anybody else can
+        run: |
+          npm ci --prefix scripts/browser
+          mkdir artifacts/stage
+          ln -s ../site "artifacts/stage/${GITHUB_REPOSITORY#*/}"
+          python3 -m http.server 8000 --directory artifacts/stage > /dev/null 2>&1 &
+          node scripts/browser/visit.mjs "http://127.0.0.1:8000/${GITHUB_REPOSITORY#*/}/" "$GITHUB_SHA"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: artifacts/site
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Play it again on the live page
+        id: visit
+        continue-on-error: true # first it is written down
+        run: node scripts/browser/visit.mjs "$PAGE" "$GITHUB_SHA"
+        env:
+          PAGE: ${{ steps.deploy.outputs.page_url }}
+      - run: scripts/proof.sh add ${{ steps.visit.outcome == 'success' && 'works' || 'broken' }}
+      - name: Whoever has broken the page gets a mail
+        if: steps.visit.outcome != 'success'
+        run: exit 1

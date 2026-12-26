@@ -4,6 +4,9 @@
     <AssemblyName>movingday</AssemblyName>
     <!-- The client of SQL Server doesn't work without the rules of the languages. -->
     <InvariantGlobalization>false</InvariantGlobalization>
+    <!-- The image: only what .NET needs, no shell, not root. SqlClient needs the "extra" with the language data. -->
+    <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra</ContainerBaseImage>
+    <ContainerRepository>movingday</ContainerRepository>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="prometheus-net.AspNetCore" />
