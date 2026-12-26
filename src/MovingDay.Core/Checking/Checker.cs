@@ -1,0 +1,100 @@
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
+using System.Xml.Linq;
+using MovingDay.Homes;
+using MovingDay.Moving;
+using MovingDay.Records;
+
+namespace MovingDay.Checking;
+
+/// <summary>What is really in a file of the new home.</summary>
+public sealed record FileContent(int Size, string Sha256);
+
+/// <summary>
+/// Compares every record in the new home with the old document, field by field, and opens every file. It looks at the export again and at
+/// the tables themselves, and it uses nothing of the mover's code.
+/// </summary>
+public static class Checker
+{
+    /// <param name="old">A full export. It is read a second time, from the beginning.</param>
+    public static async Task<CheckResult> CheckAsync(OldOffice old, INewHome home, CancellationToken stop)
+    {
+        var packing = await home.PackingListAsync(stop).ConfigureAwait(false);
+        var stored = new Dictionary<Guid, StoredRecord>();
+        await foreach (var record in home.AllAsync(stop).ConfigureAwait(false)) stored[record.Id] = record;
+        var contents = await OpenAsync(home, stored.Values.SelectMany(record => record.Files).Select(file => file.Sha256).Distinct(), stop).ConfigureAwait(false);
+
+        var different = new List<CheckedRecord>();
+        var (records, files, facts) = (0, 0, 0);
+        foreach (var box in old.Boxes)
+        {
+            using var export = box.Open();
+            foreach (var document in OldSide.Documents(export))
+            {
+                stop.ThrowIfCancellationRequested();
+                if (!stored.TryGetValue(Id(document), out var record)) continue;
+                var compared = Compare(document, record, contents);
+                records++;
+                files += document.Descendants().Count(element => element.Name.LocalName == "filedata");
+                facts += compared.Facts.Count;
+                if (compared.Differences.Any()) different.Add(compared);
+            }
+        }
+
+        var listed = old.List.Select(line => line.Id).ToHashSet();
+        var absent = listed.Where(id => !stored.ContainsKey(id)).ToList();
+        var held = absent.Where(id => packing.TryGetValue(id, out var line) && line.State == PackingState.Held).ToHashSet();
+        return new CheckResult(records, files, facts, different, [.. absent.Where(id => !held.Contains(id))], [.. stored.Keys.Where(id => !listed.Contains(id))], [.. held]);
+    }
+
+    /// <summary>All documents in a file of the export, as they stand there.</summary>
+    public static IEnumerable<XElement> Documents(Stream export) => OldSide.Documents(export);
+
+    public static Guid Id(XElement document) => Guid.Parse((string)document.Elements().First(element => element.Name.LocalName == "noteinfo").Attribute("unid")!);
+
+    /// <summary>Opens files and says what is really in them.</summary>
+    public static async Task<IReadOnlyDictionary<string, FileContent>> OpenAsync(INewHome home, IEnumerable<string> files, CancellationToken stop)
+    {
+        var contents = new ConcurrentDictionary<string, FileContent>();
+        using var next = files.GetEnumerator();
+        await Task.WhenAll(Enumerable.Range(0, 16).Select(_ => WorkAsync())).ConfigureAwait(false);
+        return contents;
+
+        async Task WorkAsync()
+        {
+            while (Next() is { } hash)
+                if (await home.FileAsync(hash, stop).ConfigureAwait(false) is { } content) contents[hash] = new FileContent(content.Length, System.Convert.ToHexStringLower(SHA256.HashData(content.Span)));
+        }
+
+        string? Next()
+        {
+            lock (next) return next.MoveNext() ? next.Current : null;
+        }
+    }
+
+    /// <summary>Everything on which an old document and its copy have to agree.</summary>
+    /// <param name="contents">What is in the files of the new home, from <see cref="OpenAsync"/>.</param>
+    public static CheckedRecord Compare(XElement document, StoredRecord stored, IReadOnlyDictionary<string, FileContent> contents)
+    {
+        var old = new OldSide(document, stored.Decisions);
+        var facts = new List<Fact> { new("Kind", old.Kind, stored.Kind) };
+        foreach (var (column, value) in old.Columns) facts.Add(new Fact(column, value, stored.Columns.TryGetValue(column, out var copy) ? NewSide.Value(column, copy) : "(no such column)"));
+
+        // A column that the old side doesn't know is a difference, too. Otherwise a new column would go unchecked without anybody noticing.
+        foreach (var (column, copy) in stored.Columns)
+            if (!old.Columns.ContainsKey(column)) facts.Add(new Fact(column, "(the checker doesn't know this column)", NewSide.Value(column, copy) ?? ""));
+
+        for (var i = 0; i < Math.Max(old.Files.Count, stored.Files.Count); i++) facts.Add(new Fact($"File {i + 1}", old.Files.ElementAtOrDefault(i), stored.Files.ElementAtOrDefault(i) is { } file ? File(file, contents) : null));
+        facts.Add(new Fact("Readers", old.Readers, string.Join(" | ", stored.Readers.Select(NewSide.Name).Order(StringComparer.Ordinal))));
+        facts.Add(new Fact("Links", string.Join(" | ", old.Links), string.Join(" | ", stored.Links.Select(link => link.ToString("N").ToUpperInvariant()))));
+        facts.Add(new Fact("OtherFields", old.OtherFields, string.Join(" | ", stored.OtherFields.Select(field => $"{field.Name}: {field.Text}"))));
+        facts.AddRange(old.Undecided);
+        foreach (var decision in old.Unasked) facts.Add(new Fact("Decisions", null, NewSide.Decision(decision)));
+        return new CheckedRecord(old.Id, facts);
+    }
+
+    static string File(RecordFile file, IReadOnlyDictionary<string, FileContent> contents) =>
+        !contents.TryGetValue(file.Sha256, out var content) ? $"{file.Name}, not in the store"
+        : content.Size != file.Size || content.Sha256 != file.Sha256 ? $"{OldSide.Shown(file.Name, content.Size, content.Sha256)}, but the table says {file.Size} bytes, {file.Sha256}"
+        : OldSide.Shown(file.Name, content.Size, content.Sha256);
+}

@@ -93,6 +93,22 @@ public sealed class MemoryHome : INewHome
         lock (door) records[record.Id] = record;
     }
 
+    /// <summary>Removes a record behind the back of the mover.</summary>
+    public void Remove(Guid record)
+    {
+        lock (door) records.Remove(record);
+    }
+
+    /// <summary>Changes what is in a file behind the back of the mover, or loses it.</summary>
+    public void OverwriteFile(string sha256, byte[]? content)
+    {
+        lock (door)
+        {
+            if (content is null) files.Remove(sha256);
+            else files[sha256] = content;
+        }
+    }
+
     static StoredRecord Stored(OfficeRecord record)
     {
         var columns = new Dictionary<string, object?>

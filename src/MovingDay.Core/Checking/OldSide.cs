@@ -1,0 +1,314 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text.RegularExpressions;
+using System.Xml;
+using System.Xml.Linq;
+using MovingDay.Records;
+
+namespace MovingDay.Checking;
+
+/// <summary>
+/// What an old document says, read straight from the export. This is not the code that the mover reads with, on purpose: if both used the
+/// same, a mistake in it would look right to both. Dates and numbers stay texts here and are only put in order.
+/// </summary>
+sealed partial class OldSide
+{
+    static readonly XNamespace Dxl = "http://www.lotus.com/dxl";
+
+    static readonly (string Column, string Item, Func<string, string?> Read)[] Permit =
+    [
+        ("Boat", "Boat", Text), ("Owner", "Owner", Text), ("Berth", "Berth", Text), ("LengthInMetres", "BoatLength", Amount), ("StartsOn", "DateFrom", Day),
+        ("EndsOn", "DateTo", Day), ("Fee", "Fee", Amount), ("Status", "Status", Text), ("ApprovedBy", "ApprovedBy", Name),
+    ];
+
+    /// <summary>For each form: the kind of record, and where each column comes from.</summary>
+    static readonly Dictionary<string, (string Kind, (string Column, string Item, Func<string, string?> Read)[] Columns)> Forms = new()
+    {
+        ["Berth Permit"] = ("BerthPermit", Permit),
+        ["Permit"] = ("BerthPermit", Permit),
+        ["Repair Order"] = ("RepairOrder", [("Place", "Place", Text), ("Supplier", "Supplier", Text), ("Cost", "Cost", Amount), ("DueOn", "DateDue", Day), ("DoneAt", "DateDone", Moment)]),
+        ["Complaint"] = ("Complaint", [("From", "ComplaintFrom", Text), ("Phone", "Phone", Text)]),
+        ["Incident Report"] = ("Incident", [("HappenedAt", "HappenedAt", Moment), ("Place", "Place", Text), ("Injured", "Injured", Amount)]),
+        ["Letter"] = ("Letter", [("Recipient", "SendTo", Text), ("SentOn", "DateSent", Day)]),
+        ["Reply"] = ("Reply", []),
+    };
+
+    readonly XElement document;
+    readonly Dictionary<string, XElement> items = new(StringComparer.OrdinalIgnoreCase);
+    readonly HashSet<string> read = new(StringComparer.OrdinalIgnoreCase);
+    readonly List<Decision> decisions;
+
+    public OldSide(XElement document, IEnumerable<Decision> decisions)
+    {
+        this.document = document;
+        this.decisions = [.. decisions];
+        foreach (var item in document.Elements(Dxl + "item").Where(item => (string?)item.Attribute("name") != "$FILE")) items.TryAdd((string?)item.Attribute("name") ?? "", item);
+
+        var info = document.Element(Dxl + "noteinfo")!;
+        Id = Guid.Parse((string)info.Attribute("unid")!);
+        IsConflict = (string?)document.Attribute("conflict") == "true";
+        Version = (string?)info.Attribute("sequence");
+
+        var form = (string?)document.Attribute("form") ?? "";
+        if (!Forms.ContainsKey(form)) form = Decided("Form", form) ?? form;
+        if ((string?)document.Attribute("truncated") == "true") Agreed("Record", "");
+        Kind = Forms.TryGetValue(form, out var known) ? known.Kind : $"{form} (unknown)";
+        foreach (var (column, item, how) in known.Columns ?? []) Columns[column] = Value(item, how);
+        if (Kind == "RepairOrder") Columns["IsUrgent"] = Value("Urgent", YesNo) ?? "no";
+        if (Kind == "RepairOrder") Columns["Crew"] = List("Crew", Name);
+        if (Kind == "Complaint") Columns["Topics"] = List("Topics", Text);
+        if (Kind == "Incident") Columns["Witnesses"] = List("Witnesses", Text);
+
+        Columns["Number"] = Value("DocNo", Text);
+        Columns["Title"] = Value("Subject", Text);
+        var people = document.Elements(Dxl + "updatedby").Elements(Dxl + "name").Select(name => Name(name.Value)).ToList();
+        Columns["CreatedBy"] = Value("DocAuthor", Name) ?? people.FirstOrDefault() ?? "";
+        Columns["CreatedAt"] = Moment(info.Element(Dxl + "created")!.Value);
+        Columns["ChangedBy"] = people.LastOrDefault() ?? "";
+        Columns["ChangedAt"] = Moment((info.Element(Dxl + "revised") ?? info.Element(Dxl + "modified"))!.Value);
+        Columns["Version"] = Version;
+        Columns["AnswerTo"] = IsConflict ? null : (string?)document.Attribute("parent");
+        Columns["ReplacedBy"] = Decided("Version", "") is { } counts && Guid.Parse(counts) != Id ? Guid.Parse(counts).ToString("N").ToUpperInvariant() : null;
+
+        Files = [.. ReadFiles()];
+        Columns["Body"] = Body();
+        Readers = string.Join(" | ", document.Elements(Dxl + "item").Where(item => (string?)item.Attribute("readers") == "true").SelectMany(Values).Select(Name).Order(StringComparer.Ordinal));
+        OtherFields = string.Join(" | ", Rest());
+    }
+
+    public Guid Id { get; }
+
+    public bool IsConflict { get; }
+
+    public string? Version { get; }
+
+    public string Kind { get; }
+
+    public Dictionary<string, string?> Columns { get; } = [];
+
+    public IReadOnlyList<string> Files { get; }
+
+    public List<string> Links { get; } = [];
+
+    public string Readers { get; }
+
+    public string OtherFields { get; }
+
+    /// <summary>What somebody should have decided, and nobody has.</summary>
+    public List<Fact> Undecided { get; } = [];
+
+    /// <summary>Decisions about something that was never a question.</summary>
+    public IEnumerable<Decision> Unasked => decisions;
+
+    /// <summary>All documents in a file of the export.</summary>
+    public static IEnumerable<XElement> Documents(Stream export)
+    {
+        using var reader = XmlReader.Create(export, new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null });
+        reader.MoveToContent();
+        reader.Read();
+        while (!reader.EOF)
+        {
+            if (reader.IsStartElement("document", Dxl.NamespaceName)) yield return (XElement)XNode.ReadFrom(reader);
+            else reader.Read();
+        }
+    }
+
+    /// <summary>The value of a field in the checker's words. Something that can't be read counts only together with a decision.</summary>
+    string? Value(string name, Func<string, string?> how)
+    {
+        read.Add(name);
+        if (!items.TryGetValue(name, out var item) || Values(item).ToList() is not { Count: > 0 } values) return null;
+        if (values.Count == 1 && how(values[0]) is { } value) return value;
+        var old = string.Join("; ", values);
+        return Decided(name, old) switch
+        {
+            null => $"{old} (nobody has decided what this means)",
+            "" => null,
+            var words => how(words) ?? $"{words} (an answer that makes no sense)",
+        };
+    }
+
+    string List(string name, Func<string, string?> how)
+    {
+        read.Add(name);
+        return items.TryGetValue(name, out var item) ? string.Join(" | ", Values(item).Select(how)) : "";
+    }
+
+    string? Decided(string field, string oldText)
+    {
+        var decision = decisions.Find(decision => decision.Field == field && decision.OldText == oldText);
+        if (decision is null) return null;
+        decisions.Remove(decision);
+        return decision.NewText;
+    }
+
+    void Agreed(string field, string oldText)
+    {
+        if (Decided(field, oldText) is null) Undecided.Add(new Fact(field, $"{oldText} (nobody has agreed)", null));
+    }
+
+    IEnumerable<string> Rest()
+    {
+        foreach (var (name, item) in items)
+        {
+            if (read.Contains(name) || name.StartsWith('$') || name == "Body" || (string?)item.Attribute("readers") == "true") continue;
+            if (item.Element(Dxl + "richtext") is { } text) Agreed(name, text.Value.Trim());
+            else if (string.Join("; ", Values(item)) is { Length: > 0 } values) yield return $"{name}: {values}";
+        }
+    }
+
+    /// <summary>The values of a field as texts, whatever type it has. A line break is an element in the export.</summary>
+    static IEnumerable<string> Values(XElement item)
+    {
+        foreach (var value in item.Descendants().Where(element => element.Name.LocalName is "text" or "number" or "datetime"))
+        {
+            var text = string.Concat(value.Nodes().Select(node => node is XElement { Name.LocalName: "break" } ? "\n" : (node as XText)?.Value));
+            if (value.Name.LocalName == "number") text = Plain(decimal.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture));
+            if (text.Length > 0) yield return text;
+        }
+    }
+
+    static string? Text(string text) => text;
+
+    /// <summary>“CN=Rosa/OU=Harbour/O=PortOtter” and “Rosa/Harbour/PortOtter” are the same.</summary>
+    static string Name(string name) => string.Join('/', name.Trim().Split('/').Select(part => part[(part.IndexOf('=', StringComparison.Ordinal) + 1)..]));
+
+    static string? YesNo(string text) => text.Trim() is [var first, ..] ? char.ToUpperInvariant(first) switch { 'Y' or '1' => "yes", 'N' or '0' => "no", _ => null } : null;
+
+    static string? Amount(string text)
+    {
+        var plain = Currency().Replace(text, "").Trim();
+        if (plain.EndsWith("/-", StringComparison.Ordinal)) plain = plain[..^2].Trim();
+        var (whole, cents) = plain.Split('.') switch { [var all] => (all, "0"), [var front, { Length: 1 or 2 } back] => (front, back), _ => ("?", "?") };
+        var groups = whole.Split(',', ' ');
+        if (groups.Length > 1 && (groups[0].Length > 3 || groups.Skip(1).Any(group => group.Length != 3))) return null;
+        var digits = string.Concat(groups);
+        return digits.Length > 0 && (digits.TrimStart('-') + cents).All(char.IsAsciiDigit) ? Plain(decimal.Parse($"{digits}.{cents}", CultureInfo.InvariantCulture)) : null;
+    }
+
+    static string? Day(string text)
+    {
+        if (text.Length == 8 && text.All(char.IsAsciiDigit)) return $"{text[..4]}-{text[4..6]}-{text[6..]}";
+        var parts = text.Trim().Split('.', '/', '-', ' ');
+        if (parts.Length != 3 || !int.TryParse(parts[0], out var day) || !int.TryParse(parts[2], out var year)) return null;
+        if (!int.TryParse(parts[1], out var month)) month = Array.FindIndex(Months, name => parts[1].StartsWith(name, StringComparison.OrdinalIgnoreCase)) + 1;
+        if (parts[2].Length == 2) year += year >= 98 ? 1900 : 2000;
+        if (month is < 1 or > 12 || year is < 1900 or > 2026 || day < 1 || day > DateTime.DaysInMonth(year, month)) return null;
+        return $"{year:0000}-{month:00}-{day:00}";
+    }
+
+    /// <summary>“20120311T234500,52+08” or, in an answer, “2012-03-11T23:45+08:00”.</summary>
+    static string? Moment(string text)
+    {
+        var match = MomentPattern().Match(text);
+        if (!match.Success) return null;
+        string Part(string name, string otherwise) => match.Groups[name] is { Success: true } part ? part.Value : otherwise;
+        return $"{Part("y", "")}-{Part("m", "")}-{Part("d", "")} {Part("h", "")}:{Part("min", "")}:{Part("s", "00")}.{Part("c", "00")} {Part("zone", "")}:{Part("zonemin", "00")}";
+    }
+
+    string Body()
+    {
+        read.Add("Body");
+        var flat = new Flat();
+        if (items.TryGetValue("Body", out var body) && body.Element(Dxl + "richtext") is { } text) Blocks(flat, text);
+        return flat.ToString();
+    }
+
+    void Blocks(Flat flat, XElement parent)
+    {
+        foreach (var block in parent.Elements())
+        {
+            switch (block.Name.LocalName)
+            {
+                case "pardef": break;
+                case "par":
+                    var look = document.Descendants(Dxl + "pardef").LastOrDefault(one => (string?)one.Attribute("id") == (string?)block.Attribute("def"));
+                    flat.Mark((string?)look?.Attribute("list") switch { null => "¶", "number" => "#", _ => "•" });
+                    Inline(flat, block, []);
+                    break;
+                case "table":
+                    flat.Mark("[");
+                    foreach (var row in block.Elements(Dxl + "tablerow"))
+                    {
+                        flat.Mark("‖");
+                        foreach (var cell in row.Elements(Dxl + "tablecell"))
+                        {
+                            flat.Mark($"|{(string?)cell.Attribute("columnspan")}{((string?)cell.Attribute("rowspan") is { } rows ? "↓" + rows : "")}");
+                            Blocks(flat, cell);
+                        }
+                    }
+
+                    flat.Mark("]");
+                    break;
+                default: Agreed("Body", block.Name.LocalName); break;
+            }
+        }
+    }
+
+    void Inline(Flat flat, XElement parent, string[] styles)
+    {
+        foreach (var node in parent.Nodes())
+        {
+            if (node is XText text && (text.Value.Trim().Length > 0 || !text.Value.Contains('\n'))) flat.Text(text.Value, styles);
+            if (node is not XElement element) continue;
+            switch (element.Name.LocalName)
+            {
+                case "font": break;
+                case "break": flat.Mark("⏎"); break;
+                case "run": Inline(flat, element, [.. styles, .. Styles(element)]); break;
+                case "urllink" when Regex.IsMatch((string?)element.Attribute("href") ?? "", "^(https?|mailto):"): Inline(flat, element, [.. styles, $"→{(string?)element.Attribute("href")}"]); break;
+                case "doclink":
+                    Links.Add(((string)element.Attribute("document")!).ToUpperInvariant());
+                    flat.Text((string?)element.Attribute("description") is { Length: > 0 } shown ? shown : "Link", [.. styles, $"→{Links[^1]}"]);
+                    break;
+                case "attachmentref" when places.TryGetValue((string?)element.Attribute("name") ?? "", out var place): flat.Text(place.Name, place.Number > 0 ? [.. styles, $"file {place.Number}"] : styles); break;
+                default: Agreed("Body", $"{element.Name.LocalName} {(string?)element.Attribute("name") ?? (string?)element.Attribute("href")}".Trim()); break;
+            }
+        }
+    }
+
+    static IEnumerable<string> Styles(XElement run)
+    {
+        if ((string?)run.Attribute("highlight") is { } marker and not "none" && marker.Length > 0) yield return "marked";
+        if (run.Element(Dxl + "font") is not { } font) yield break;
+        foreach (var style in ((string?)font.Attribute("style") ?? "").Split(' ').Where(style => style is not ("" or "normal"))) yield return style;
+        if ((string?)font.Attribute("color") is { } colour && colour != "black") yield return colour;
+    }
+
+    /// <summary>Where each file ended up: its number among the files that could be opened (0 for one that couldn't), and the name that people saw.</summary>
+    readonly Dictionary<string, (int Number, string Name)> places = [];
+
+    IEnumerable<string> ReadFiles()
+    {
+        foreach (var file in document.Elements(Dxl + "item").Elements(Dxl + "object").Elements(Dxl + "file"))
+        {
+            var storedAs = (string?)file.Attribute("name") ?? "";
+            var name = (string?)document.Descendants(Dxl + "attachmentref").FirstOrDefault(place => (string?)place.Attribute("name") == storedAs)?.Attribute("displayname") ?? storedAs;
+            byte[]? content = null;
+            try
+            {
+                content = System.Convert.FromBase64String(file.Element(Dxl + "filedata")?.Value ?? "");
+            }
+            catch (FormatException)
+            {
+                Agreed($"File {storedAs}", name);
+            }
+
+            places[storedAs] = (content is null ? 0 : places.Values.Count(place => place.Number > 0) + 1, name);
+            if (content is not null) yield return Shown(name, content.Length, System.Convert.ToHexStringLower(SHA256.HashData(content)));
+        }
+    }
+
+    /// <summary>A file in the checker's words, the same for both sides.</summary>
+    public static string Shown(string name, int size, string hash) => string.Create(CultureInfo.InvariantCulture, $"{name}, {size} bytes, {hash}");
+
+    static string Plain(decimal number) => number.ToString("0.##########", CultureInfo.InvariantCulture);
+
+    static readonly string[] Months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+    [GeneratedRegex(@"^\s*rm", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Currency();
+
+    [GeneratedRegex(@"^(?<y>\d{4})-?(?<m>\d\d)-?(?<d>\d\d)T(?<h>\d\d):?(?<min>\d\d)(:?(?<s>\d\d))?(,(?<c>\d\d))?(?<zone>[+-]\d\d):?(?<zonemin>\d\d)?\z")]
+    private static partial Regex MomentPattern();
+}
