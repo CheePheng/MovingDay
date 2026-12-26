@@ -60,6 +60,16 @@ public class DoraTests
         Assert.Null(dora.RecoveryMinutes);
     }
 
+    [Fact]
+    public void The_same_commit_once_more_is_no_deployment_unless_it_repairs_something()
+    {
+        var twice = Dora.Of([Change(0), Change(10)], [Online(0, 5), Online(10, 15), Online(10, 25)]);
+        var repaired = Dora.Of([Change(0), Change(10)], [Online(0, 5), Online(10, 15, works: false), Online(10, 25)]);
+
+        Assert.Equal((2, 1, 5), (twice.Deployments, twice.Changes, twice.LeadTimeMinutes));
+        Assert.Equal((3, 1, 15, 10), (repaired.Deployments, repaired.Changes, repaired.LeadTimeMinutes, repaired.RecoveryMinutes));
+    }
+
     static Commit Change(int minute, string subject = "Page: another colour") => new($"{minute}", Noon.AddMinutes(minute), subject);
 
     static Deployment Online(int change, int minute, bool works = true) => new($"{change}", Noon.AddMinutes(minute), works);
