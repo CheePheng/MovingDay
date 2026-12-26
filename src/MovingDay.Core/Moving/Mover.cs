@@ -40,25 +40,31 @@ public sealed class Mover(INewHome home, Patience patience, IEnumerable<Answer>?
     {
         moved = 0;
         await AskAsync(async () => { await home.ListAsync(old.List, stop).ConfigureAwait(false); return true; }, stop).ConfigureAwait(false);
-        var packing = await AskAsync(() => home.PackingListAsync(stop), stop).ConfigureAwait(false);
 
         var listed = old.List.Select(line => line.Id).ToHashSet();
         var otherVersions = old.List.Where(line => line.VersionOf is { } record && listed.Contains(record)).ToDictionary(line => line.Id, line => line.VersionOf!.Value);
         var converter = new Converter(answers, otherVersions);
 
         var damaged = new List<string>();
-        using var waiting = Documents(old, damaged)
-            .Where(document => !(packing.TryGetValue(document.Id, out var line) && line.State == PackingState.Moved && line.Version >= document.Version))
-            .GetEnumerator();
-        using var trouble = CancellationTokenSource.CreateLinkedTokenSource(stop);
-        await Task.WhenAll(Enumerable.Range(0, workers).Select(_ => WorkAsync())).ConfigureAwait(false);
+        foreach (var box in old.Boxes) await UnpackAsync(box, converter, workers, damaged, stop).ConfigureAwait(false);
 
-        packing = await AskAsync(() => home.PackingListAsync(stop), stop).ConfigureAwait(false);
+        var packing = await AskAsync(() => home.PackingListAsync(stop), stop).ConfigureAwait(false);
         return new MoveResult(
             moved,
             [.. packing.Values.Where(line => line.State == PackingState.Held)],
             [.. packing.Values.Where(line => line.State == PackingState.Waiting)],
             damaged);
+    }
+
+    async Task UnpackAsync(Box box, Converter converter, int workers, List<string> damaged, CancellationToken stop)
+    {
+        // Asked again for every box, because other movers have done something, too, in the meantime.
+        var packing = await AskAsync(() => home.PackingListAsync(stop), stop).ConfigureAwait(false);
+        using var waiting = Documents(box, damaged)
+            .Where(document => !(packing.TryGetValue(document.Id, out var line) && line.State == PackingState.Moved && line.Version >= document.Version))
+            .GetEnumerator();
+        using var trouble = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        await Task.WhenAll(Enumerable.Range(0, workers).Select(_ => WorkAsync())).ConfigureAwait(false);
 
         // Takes the next document until there are no more. When one worker fails, the others stop, too.
         async Task WorkAsync()
@@ -118,27 +124,24 @@ public sealed class Mover(INewHome home, Patience patience, IEnumerable<Answer>?
         }
     }
 
-    /// <summary>All documents of all boxes. A box that ends in the middle doesn't stop the others.</summary>
-    static IEnumerable<NotesDocument> Documents(OldOffice old, List<string> damaged)
+    /// <summary>All documents of a box. When it ends in the middle, what came before that moves, and so do the other boxes.</summary>
+    static IEnumerable<NotesDocument> Documents(Box box, List<string> damaged)
     {
-        foreach (var box in old.Boxes)
+        using var export = box.Open();
+        using var documents = DxlReader.Read(export).GetEnumerator();
+        while (true)
         {
-            using var export = box.Open();
-            using var documents = DxlReader.Read(export).GetEnumerator();
-            while (true)
+            try
             {
-                try
-                {
-                    if (!documents.MoveNext()) break;
-                }
-                catch (DxlException error)
-                {
-                    damaged.Add($"{box.Name}: {error.Message}");
-                    break;
-                }
-
-                yield return documents.Current;
+                if (!documents.MoveNext()) break;
             }
+            catch (DxlException error)
+            {
+                damaged.Add($"{box.Name}: {error.Message}");
+                break;
+            }
+
+            yield return documents.Current;
         }
     }
 
