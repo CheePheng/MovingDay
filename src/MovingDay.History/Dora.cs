@@ -28,9 +28,10 @@ public static class Dora
     const string Repair = "Fix: ";
 
     /// <param name="commits">The oldest one first.</param>
-    /// <param name="deployments">The oldest one first.</param>
-    public static DoraReport Of(IReadOnlyList<Commit> commits, IReadOnlyList<Deployment> deployments)
+    /// <param name="attempts">The oldest one first. The same commit once more is no deployment, unless it repairs something.</param>
+    public static DoraReport Of(IReadOnlyList<Commit> commits, IReadOnlyList<Deployment> attempts)
     {
+        var deployments = attempts.Where((attempt, i) => i == 0 || attempt.Commit != attempts[i - 1].Commit || !attempts[i - 1].Works).ToArray();
         var places = commits.Select((commit, place) => (commit.Id, place)).ToDictionary(pair => pair.Id, pair => pair.place);
         var leadTimes = new List<double>();
         var pauses = new List<double>();
@@ -39,7 +40,7 @@ public static class Dora
         DateTimeOffset? brokenSince = null;
         var online = -1; // the place of the newest commit that visitors have
 
-        for (var i = 0; i < deployments.Count; i++)
+        for (var i = 0; i < deployments.Length; i++)
         {
             var deployment = deployments[i];
             if (i > 0) pauses.Add((deployment.At - deployments[i - 1].At).TotalMinutes);
@@ -62,14 +63,14 @@ public static class Dora
         }
 
         return new(
-            deployments.Count,
+            deployments.Length,
             leadTimes.Count,
             Middle(leadTimes),
             Middle(pauses),
             Middle(recoveries),
             failed,
-            Share(failed, deployments.Count),
-            Share(rework, deployments.Count));
+            Share(failed, deployments.Length),
+            Share(rework, deployments.Length));
     }
 
     static double Share(int part, int all) => all == 0 ? 0 : (double)part / all;
