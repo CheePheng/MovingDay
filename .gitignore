@@ -1,0 +1,17 @@
+.tools/
+.cache/
+bin/
+obj/
+artifacts/
+TestResults/
+*.user
+.vs/
+.vscode/
+*.db
+*.db-shm
+*.db-wal
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+node_modules/
