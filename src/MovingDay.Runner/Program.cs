@@ -37,13 +37,13 @@ switch (args)
     case ["move", var folder]:
         using (metrics.Serve(Number("METRICS_PORT", "9100")))
         {
-            var code = await commands.MoveAsync(folder, Number("WORKERS", "4"), stop.Token);
+            var code = await commands.MoveAsync(OldFolder.Read(folder), OldFolder.ReadAnswers(folder), Number("WORKERS", "4"), stop.Token);
             await Task.Delay(TimeSpan.FromSeconds(Number("STAY_SECONDS", "0")), stop.Token);
             return code;
         }
 
     case ["check", var folder, var report]:
-        return await commands.CheckAsync(folder, report, stop.Token);
+        return await commands.CheckAsync(OldFolder.Read(folder), report, stop.Token);
 
     default:
         await new Patience().AskAsync(async () => { await home.PrepareAsync(stop.Token); return true; }, () => log.LogWarning("The servers don't answer yet."), stop.Token);

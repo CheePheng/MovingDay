@@ -14,10 +14,8 @@ public sealed partial class Commands(INewHome home, RunnerMetrics metrics, ILogg
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
     /// <summary>Moves what hasn't moved yet. Records with a question are no error: they wait for an answer from the office.</summary>
-    public async Task<int> MoveAsync(string folder, int workers, CancellationToken stop)
+    public async Task<int> MoveAsync(OldOffice old, IReadOnlyList<Answer> answers, int workers, CancellationToken stop)
     {
-        var old = OldFolder.Read(folder);
-        var answers = OldFolder.ReadAnswers(folder);
         Starts(old.List.Count, old.Boxes.Count, answers.Count);
 
         // Every mover begins with another box, so that two of them rarely do the same work.
@@ -32,10 +30,10 @@ public sealed partial class Commands(INewHome home, RunnerMetrics metrics, ILogg
     }
 
     /// <summary>Compares everything, and writes down what it has counted. 0 means that the old server can be switched off.</summary>
-    public async Task<int> CheckAsync(string folder, string report, CancellationToken stop)
+    public async Task<int> CheckAsync(OldOffice old, string report, CancellationToken stop)
     {
         var start = Stopwatch.GetTimestamp();
-        var result = await Checker.CheckAsync(OldFolder.Read(folder), home, stop).ConfigureAwait(false);
+        var result = await Checker.CheckAsync(old, home, stop).ConfigureAwait(false);
         foreach (var record in result.Different) Different(record.Id, string.Join(", ", record.Differences.Select(fact => fact.Name)));
         foreach (var record in result.Missing) Missing(record);
         foreach (var record in result.Extra) Extra(record);
