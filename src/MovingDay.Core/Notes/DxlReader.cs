@@ -70,6 +70,7 @@ public static class DxlReader
     static NotesItem Item(XElement item) => new()
     {
         Name = Attribute(item, "name") ?? "",
+        IsNames = Attribute(item, "names") == "true",
         IsReaders = Attribute(item, "readers") == "true",
         Texts = [.. Values(item, "text").Select(Text)],
         Numbers = [.. Values(item, "number").Select(number => decimal.Parse(number.Value, NumberStyles.Float, CultureInfo.InvariantCulture))],
@@ -80,8 +81,8 @@ public static class DxlReader
     /// <summary>A single value, or the values of a list: <c>text</c> or <c>textlist</c>.</summary>
     static IEnumerable<XElement> Values(XElement item, string type) => item.Elements(Dxl + type).Concat(item.Elements(Dxl + $"{type}list").Elements(Dxl + type));
 
-    /// <summary>In a plain text a line break is an element, and so is a character that XML can't hold.</summary>
-    internal static string Text(XElement element)
+    /// <summary>In a plain text a line break is an element. So is a control character, which nobody ever saw: it is left out.</summary>
+    static string Text(XElement element)
     {
         var text = new StringBuilder();
         foreach (var node in element.Nodes())

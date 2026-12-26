@@ -28,3 +28,7 @@ dotnet_diagnostic.CA1716.severity = none
 dotnet_diagnostic.CA1848.severity = none
 dotnet_diagnostic.CA1873.severity = none
 dotnet_diagnostic.CS1591.severity = none
+dotnet_diagnostic.CS1573.severity = none
+# FirstOrDefault on a list reads better than what they suggest, and a method may come to need its object.
+dotnet_diagnostic.CA1822.severity = suggestion
+dotnet_diagnostic.CA1826.severity = none

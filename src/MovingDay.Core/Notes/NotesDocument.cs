@@ -3,7 +3,7 @@ using System.Xml.Linq;
 namespace MovingDay.Notes;
 
 /// <summary>One document of the old database, as the export describes it. Nothing is converted or corrected here.</summary>
-public sealed class NotesDocument
+public sealed record NotesDocument
 {
     /// <summary>The universal ID: 32 hexadecimal digits, the same in every copy of the database.</summary>
     public required Guid Id { get; init; }
@@ -53,10 +53,14 @@ public sealed class NotesDocument
 }
 
 /// <summary>A field of a document. The same field can hold a text in one document and a number in the next.</summary>
-public sealed class NotesItem
+public sealed record NotesItem
 {
     public required string Name { get; init; }
 
+    /// <summary>The field holds names of people.</summary>
+    public bool IsNames { get; init; }
+
+    /// <summary>The names in the field are the ones who may read the document.</summary>
     public bool IsReaders { get; init; }
 
     public IReadOnlyList<string> Texts { get; init; } = [];
@@ -66,6 +70,12 @@ public sealed class NotesItem
     public IReadOnlyList<NotesTime> Times { get; init; } = [];
 
     public XElement? RichText { get; init; }
+
+    public static NotesItem Of(string name, params string[] texts) => new() { Name = name, Texts = texts };
+
+    public static NotesItem Of(string name, params decimal[] numbers) => new() { Name = name, Numbers = numbers };
+
+    public static NotesItem Of(string name, params NotesTime[] times) => new() { Name = name, Times = times };
 }
 
 /// <param name="Name">The name that people saw.</param>
