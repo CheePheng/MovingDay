@@ -4,7 +4,7 @@ namespace MovingDay.Moving;
 
 /// <summary>
 /// Asks again when the new home doesn't answer, with longer and longer pauses, for as long as it takes. An outage stops the move, but it
-/// never ends it. An error that isn't an outage goes through: a wrong password doesn't get better by waiting.
+/// never ends it. An error that isn't an outage goes through: a text that is too long doesn't get shorter by waiting.
 /// </summary>
 public sealed class Patience(Func<TimeSpan, CancellationToken, Task>? wait = null)
 {

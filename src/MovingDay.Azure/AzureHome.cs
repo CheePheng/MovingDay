@@ -23,8 +23,8 @@ public sealed record AzureAddress(string Sql, string Files, string Container);
 public sealed class AzureHome : INewHome
 {
     /// <summary>
-    /// Numbers of errors after which it makes sense to ask again: timeouts, broken connections, a database that is still starting, a
-    /// deadlock, and what Azure says while it moves a database to another computer.
+    /// Numbers of errors after which it makes sense to ask again: timeouts, broken connections, a server that is still starting (it may
+    /// refuse the right password, too), a deadlock, and what Azure says while it moves a database to another computer.
     /// </summary>
     static readonly HashSet<int> AskAgain = [-2, 20, 64, 121, 233, 258, 922, 1205, 4060, 4221, 10053, 10054, 10060, 10061, 11001, 18456, 40143, 40197, 40501, 40540, 40613, 49918, 49919, 49920];
 
