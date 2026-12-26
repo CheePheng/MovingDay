@@ -98,7 +98,7 @@ fieldset button[aria-pressed=true] { background: #241000; color: #fff; }
 .stars button { padding: 6px 10px; border: 1.5px solid var(--ink); background: transparent; font-size: 14.5px; font-weight: 500; }
 .stars button:hover { background: #fff; }
 .stars button.open { background: var(--ink); color: #fff; }
-.pair { display: grid; grid-template-columns: minmax(0, 1fr) 216px minmax(0, 1fr); align-items: start; gap: 18px; scroll-margin-top: 12px; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) 216px minmax(0, 1fr); align-items: start; gap: 18px; scroll-margin-top: 12px; overflow-anchor: none; }
 
 .notes { font: 13px/1.35 Arial, Helvetica, sans-serif; color: #000; background: #c0c0c0; border: 2px solid; border-color: #fff #404040 #404040 #fff; box-shadow: 1px 1px 0 #000; padding: 2px; }
 .notes-title { display: flex; gap: 2px; padding: 3px 3px 3px 6px; background: #000080; color: #fff; font-weight: 700; }
@@ -264,6 +264,7 @@ footer { max-width: var(--wide); margin: auto; padding: 28px; font-size: 15px; c
 
 @media (max-width: 700px) {
   body { font-size: 16px; }
+  .box { background: var(--kraft); }
   nav { flex-wrap: wrap; padding: 14px 18px; gap: 8px 20px; font-size: 16px; }
   nav .brand { flex-basis: 100%; font-size: 22px; }
   nav a[href^="https"] { display: none; }
