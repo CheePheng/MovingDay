@@ -97,6 +97,7 @@ public sealed class AzureHomeTests : HomeContract, IAsyncDisposable
     {
         var nowhere = new AzureHome(new AzureAddress("Server=127.0.0.1,1;User Id=sa;Password=x;Connect Timeout=1;TrustServerCertificate=true;Database=none", "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=AAAA;BlobEndpoint=http://127.0.0.1:1/devstoreaccount1", "none"));
 
+        await Assert.ThrowsAsync<NotReachableException>(() => nowhere.PrepareAsync(Stop));
         await Assert.ThrowsAsync<NotReachableException>(() => nowhere.PackingListAsync(Stop));
         await Assert.ThrowsAsync<NotReachableException>(() => nowhere.StoreAsync("aa", "x"u8.ToArray(), Stop));
         await Assert.ThrowsAsync<NotReachableException>(() => nowhere.FileAsync("aa", Stop));
