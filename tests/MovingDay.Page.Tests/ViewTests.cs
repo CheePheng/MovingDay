@@ -66,7 +66,7 @@ public class ViewTests : BunitContext
     [Fact]
     public void There_is_one_square_for_every_record()
     {
-        var squares = Render<PackingList>(view => view.Add(it => it.Story, story)).FindAll(".crate");
+        var squares = Render<PackingList>(view => view.Add(it => it.Story, story)).FindAll(".crates .crate");
 
         Assert.Equal(312, squares.Count);
         Assert.All(squares, square => Assert.Contains("waiting", square.ClassList));
