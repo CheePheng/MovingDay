@@ -17,7 +17,8 @@ public sealed record FileContent(int Size, string Sha256);
 public static class Checker
 {
     /// <param name="old">A full export. It is read a second time, from the beginning.</param>
-    public static async Task<CheckResult> CheckAsync(OldOffice old, INewHome home, CancellationToken stop)
+    /// <param name="seen">Hears about every record that has been compared.</param>
+    public static async Task<CheckResult> CheckAsync(OldOffice old, INewHome home, CancellationToken stop, Func<CheckedRecord, Task>? seen = null)
     {
         var packing = await home.PackingListAsync(stop).ConfigureAwait(false);
         var stored = new Dictionary<Guid, StoredRecord>();
@@ -44,6 +45,7 @@ public static class Checker
                 files += document.Descendants().Count(element => element.Name.LocalName == "filedata");
                 facts += compared.Facts.Count;
                 if (compared.Differences.Any()) different.Add(compared);
+                if (seen is not null) await seen(compared).ConfigureAwait(false);
             }
         }
 
