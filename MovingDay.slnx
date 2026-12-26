@@ -8,6 +8,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/MovingDay.Azure.Tests/MovingDay.Azure.Tests.csproj" />
     <Project Path="tests/MovingDay.Page.Tests/MovingDay.Page.Tests.csproj" />
+    <Project Path="tests/MovingDay.Runner.Tests/MovingDay.Runner.Tests.csproj" />
     <Project Path="tests/MovingDay.Tests/MovingDay.Tests.csproj" />
   </Folder>
 </Solution>

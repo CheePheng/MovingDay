@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <ProjectReference Include="../../src/MovingDay.Runner/MovingDay.Runner.csproj" />
+    <Using Include="Xunit" />
+    <Compile Include="../MovingDay.Tests/Homes/ShakyHome.cs" Link="ShakyHome.cs" />
+  </ItemGroup>
+</Project>
