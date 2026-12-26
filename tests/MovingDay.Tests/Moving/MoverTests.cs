@@ -118,6 +118,22 @@ public class MoverTests
     }
 
     [Fact]
+    public async Task A_mover_that_starts_again_sends_only_what_is_new_on_the_list()
+    {
+        // The list is long, and whoever writes it makes the other movers wait.
+        var home = new MemoryHome();
+        var sent = new List<ListedRecord>();
+        var watched = new ShakyHome(home, _ => Task.CompletedTask, sent.AddRange);
+        await MoveAsync(home, Office());
+
+        await MoveAsync(watched, Office());
+        Assert.Empty(sent);
+
+        await MoveAsync(watched, OfficeOf([Letter(1, "New title") with { Version = 2 }, Letter(2), Letter(5)]));
+        Assert.Equal([Id(1), Id(5)], sent.Select(line => line.Id));
+    }
+
+    [Fact]
     public async Task A_record_with_a_question_waits_and_the_others_move()
     {
         var home = new MemoryHome();

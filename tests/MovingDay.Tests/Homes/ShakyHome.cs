@@ -8,9 +8,15 @@ namespace MovingDay.Tests.Homes;
 sealed class PowerCutException : Exception;
 
 /// <summary>A new home for tests. Before and after every call that changes something, the test may let something go wrong.</summary>
-sealed class ShakyHome(INewHome home, Func<string, Task> around) : INewHome
+/// <param name="listed">Hears which lines are sent for the packing list.</param>
+sealed class ShakyHome(INewHome home, Func<string, Task> around, Action<IReadOnlyCollection<ListedRecord>>? listed = null) : INewHome
 {
-    public Task ListAsync(IReadOnlyCollection<ListedRecord> records, CancellationToken stop) => Around("list", async () => { await home.ListAsync(records, stop); return true; });
+    public Task ListAsync(IReadOnlyCollection<ListedRecord> records, CancellationToken stop) => Around("list", async () =>
+    {
+        listed?.Invoke(records);
+        await home.ListAsync(records, stop);
+        return true;
+    });
 
     public Task StoreAsync(string sha256, ReadOnlyMemory<byte> content, CancellationToken stop) => Around("store", async () => { await home.StoreAsync(sha256, content, stop); return true; });
 
