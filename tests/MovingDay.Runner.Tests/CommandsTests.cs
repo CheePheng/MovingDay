@@ -89,7 +89,9 @@ public sealed class CommandsTests : IDisposable
         var lines = string.Join('\n', log.Lines);
         Assert.All(office.Records, record => Assert.Contains($"{record.Document.Id}", lines));
         Assert.All(office.Records.Select(record => (string)record.Meaning["Title"]!).Where(title => title.Length > 8), title => Assert.DoesNotContain(title, lines));
-        Assert.All(office.Answers, answer => Assert.DoesNotContain(office.Records.Single(record => record.Document.Id == answer.Record).Document.Items[0].ToString(), lines));
+        var questions = (await home.PackingListAsync(Stop)).Values.SelectMany(line => line.Questions).Where(question => question.OldText.Length > 8).ToList();
+        Assert.NotEmpty(questions);
+        Assert.All(questions, question => Assert.DoesNotContain(question.OldText, lines));
     }
 
     [Fact]
