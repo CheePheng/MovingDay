@@ -39,7 +39,7 @@ public sealed class Mover(INewHome home, Patience patience, IEnumerable<Answer>?
     public async Task<MoveResult> MoveAsync(OldOffice old, int workers, CancellationToken stop)
     {
         moved = 0;
-        await AskAsync(async () => { await home.ListAsync(old.List, stop).ConfigureAwait(false); return true; }, stop).ConfigureAwait(false);
+        await ListAsync(old.List, stop).ConfigureAwait(false);
 
         var listed = old.List.Select(line => line.Id).ToHashSet();
         var otherVersions = old.List.Where(line => line.VersionOf is { } record && listed.Contains(record)).ToDictionary(line => line.Id, line => line.VersionOf!.Value);
@@ -54,6 +54,14 @@ public sealed class Mover(INewHome home, Patience patience, IEnumerable<Answer>?
             [.. packing.Values.Where(line => line.State == PackingState.Held)],
             [.. packing.Values.Where(line => line.State == PackingState.Waiting)],
             damaged);
+    }
+
+    /// <summary>Puts the old server's list on the packing list. When this isn't the first time, most of it is there already.</summary>
+    async Task ListAsync(IReadOnlyCollection<ListedRecord> list, CancellationToken stop)
+    {
+        var packing = await AskAsync(() => home.PackingListAsync(stop), stop).ConfigureAwait(false);
+        var news = list.Where(line => !(packing.TryGetValue(line.Id, out var known) && known.Version >= line.Version)).ToList();
+        if (news.Count > 0) await AskAsync(async () => { await home.ListAsync(news, stop).ConfigureAwait(false); return true; }, stop).ConfigureAwait(false);
     }
 
     async Task UnpackAsync(Box box, Converter converter, int workers, List<string> damaged, CancellationToken stop)
