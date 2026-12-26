@@ -252,10 +252,10 @@ footer { max-width: var(--wide); margin: auto; padding: 28px; font-size: 15px; c
 
 @media (max-width: 1080px) {
   .box { background: linear-gradient(90deg, transparent calc(100% - 130px), rgb(255 246 226 / .36) calc(100% - 130px) calc(100% - 56px), transparent calc(100% - 56px)), var(--kraft); }
-  .lid { grid-template-columns: 1fr; gap: 40px; padding-bottom: 48px; }
+  .lid { grid-template-columns: minmax(0, 1fr); gap: 40px; padding-bottom: 48px; }
   .label { max-width: 430px; }
-  .pair { grid-template-columns: 1fr 1fr; }
-  .delivery, .outage, .tour { grid-template-columns: 1fr; gap: 34px; }
+  .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .delivery, .outage, .tour { grid-template-columns: minmax(0, 1fr); gap: 34px; }
   .map { position: static; order: -1; max-width: 380px; }
   .tally { grid-row: 1; grid-column: 1 / -1; }
   .tally ul { columns: 4; }
@@ -273,7 +273,7 @@ footer { max-width: var(--wide); margin: auto; padding: 28px; font-size: 15px; c
   footer { padding: 28px 18px; }
   .head { flex-direction: column; align-items: stretch; gap: 16px; }
   .crates { grid-template-columns: repeat(auto-fill, minmax(15px, 1fr)); gap: 3px; }
-  .pair { grid-template-columns: 1fr; }
+  .pair { grid-template-columns: minmax(0, 1fr); }
   .tally ul { columns: 2; }
   .new { padding: 18px 16px; min-height: 0; }
   .notes-menu { display: none; }

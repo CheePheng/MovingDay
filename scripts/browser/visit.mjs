@@ -20,6 +20,7 @@ for (const [device, width, height] of [['computer', 1440, 900], ['phone', 390, 8
   const errors = [];
   page.on('console', message => message.type() === 'error' && errors.push(message.text()));
   page.on('pageerror', error => errors.push(String(error)));
+  const fits = async what => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${what} is wider than the ${device}`);
   const says = (text, timeout = 60_000) => page.locator('.head h2', { hasText: text }).waitFor({ timeout });
 
   // The query gets around old copies on the way.
@@ -38,13 +39,17 @@ for (const [device, width, height] of [['computer', 1440, 900], ['phone', 390, 8
   await says('Everything is there');
   await page.locator('.head .go').click();
   await says('Found 10 of 10');
+  for (const crate of await page.locator('.crates .crate.damaged').all()) {
+    await crate.click();
+    await fits(await page.locator('.notes-title').innerText());
+  }
   await page.locator('.head .go').click();
   await says('Everything is there');
 
   for (const tab of ['#/results', '#/how']) {
     await page.locator(`nav a[href="${tab}"]`).click();
     await page.locator('main h2').first().waitFor();
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${tab} is wider than the ${device}`);
+    await fits(tab);
   }
   assert.deepEqual(errors, [], `on the ${device}`);
   console.log(`The whole story works on the ${device}.`);
