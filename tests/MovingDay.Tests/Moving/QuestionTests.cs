@@ -129,6 +129,37 @@ public class QuestionTests
         Assert.Equal([new OtherField("Remarks", "ask Rosa; again"), new OtherField("Pages", "3"), new OtherField("FiledOn", "20120315")], letter.OtherFields);
     }
 
+    [Fact]
+    public void Formatted_text_in_a_field_that_the_new_form_does_not_have_is_a_question()
+    {
+        var document = Old.Document("Letter", Old.Body("<par>Dear Ben</par>"), Old.Body("<par>don't tell Ben</par>") with { Name = "Comments" });
+
+        Assert.Equal([new Question(Old.Id, "Comments", "don't tell Ben", Why.UnknownContent)], new Converter().Convert(document).Questions);
+    }
+
+    [Fact]
+    public void The_text_still_names_a_file_that_was_left_out()
+    {
+        var document = Old.Document("Letter", Old.Body("<par><attachmentref name='plan.wpd'/> and <attachmentref name='tides.txt'/></par>")) with
+        {
+            Files = [new("plan.wpd", "plan.wpd", default, IsReadable: false), new("tides.txt", "tides.txt", "high"u8.ToArray())],
+        };
+
+        Assert.Equal("<p>plan.wpd and <a href=\"file:1\">tides.txt</a></p>", Convert(document, Answer("File plan.wpd", "Leave it out")).Body);
+    }
+
+    [Fact]
+    public void A_moment_needs_a_time_zone()
+    {
+        // Without one, the answer would mean another moment on every computer.
+        var document = Old.Document("Incident Report", Of("HappenedAt", Old.Day(2012, 3, 11)));
+
+        Assert.Single(new Converter([Answer("HappenedAt", "2012-03-11T22:00")]).Convert(document).Questions);
+        Assert.Equal(
+            new DateTimeOffset(2012, 3, 11, 22, 0, 0, TimeSpan.FromHours(8)),
+            Assert.IsType<Incident>(Convert(document, Answer("HappenedAt", "2012-03-11T22:00+08:00"))).HappenedAt);
+    }
+
     static (NotesDocument First, NotesDocument Second) TwoVersions()
     {
         var first = Old.Document("Letter");
