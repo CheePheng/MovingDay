@@ -1,0 +1,23 @@
+groups:
+  - name: moving-day
+    interval: 5s
+    rules:
+      # How many records still wait, as far as anybody knows. A mover that has died can't tell any more, so its last word counts.
+      - record: movingday:waiting
+        expr: min(last_over_time(movingday_packing_list{state="waiting"}[15m]))
+
+      # Somebody is woken up when the move stands still, whatever the reason is. A mover that dies while the others go on is no reason.
+      - alert: MoveStandsStill
+        expr: movingday:waiting > 0 unless on () sum(increase(movingday_records_total{result="moved"}[20s])) > 0
+        for: 5s
+        labels:
+          severity: page
+        annotations:
+          summary: No record has moved for 20 seconds, and {{ $value }} still wait.
+          cause: >-
+            {{ with query "topk(1, sum by (call) (increase(movingday_call_seconds_count{outcome='no answer'}[1m])) > 0)" -}}
+            The new home doesn't answer to: {{ . | first | label "call" }}
+            {{- else -}}
+            No mover complains. Are they still running?
+            {{- end }}
+          what_to_do: https://github.com/CheePheng/MovingDay/blob/main/docs/when-the-move-stands-still.md

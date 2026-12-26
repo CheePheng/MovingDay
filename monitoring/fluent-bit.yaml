@@ -1,0 +1,42 @@
+# Everything that happens goes into Elasticsearch: what the movers write, the alarms, and what the lab does to them.
+parsers:
+  - name: movingday
+    format: json
+    time_key: Timestamp
+    time_format: "%Y-%m-%dT%H:%M:%S.%LZ"
+
+service:
+  flush: 1
+  log_level: warn
+
+pipeline:
+  inputs:
+    # Docker sends what the programs write.
+    - name: forward
+      listen: 0.0.0.0
+      port: 24224
+
+    # Alertmanager and the lab send their news to /alarm and /lab.
+    - name: http
+      listen: 0.0.0.0
+      port: 9880
+
+  filters:
+    - name: parser
+      match: mover-*
+      key_name: log
+      parser: movingday
+      reserve_data: true
+
+  outputs:
+    - name: es
+      match: "*"
+      host: elasticsearch
+      port: 9200
+      index: moving-day
+      time_key: "@timestamp"
+      time_key_nanos: true
+      include_tag_key: true
+      tag_key: from
+      suppress_type_name: true
+      retry_limit: no_limits

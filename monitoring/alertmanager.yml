@@ -1,0 +1,12 @@
+# An alarm goes to the same place as the logs. So the story of an incident is in one place, too.
+route:
+  receiver: logs
+  group_wait: 0s
+  group_interval: 5s
+  repeat_interval: 1h
+
+receivers:
+  - name: logs
+    webhook_configs:
+      - url: http://fluent-bit:9880/alarm
+        send_resolved: true
