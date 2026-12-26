@@ -1,5 +1,3 @@
-using MovingDay.Azure;
-
 namespace MovingDay.Azure.Tests;
 
 /// <summary>

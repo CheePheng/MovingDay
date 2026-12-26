@@ -1,7 +1,6 @@
-using MovingDay.Azure;
+using MovingDay.Checking;
 using MovingDay.Homes;
 using MovingDay.Moving;
-using MovingDay.Checking;
 using MovingDay.Office;
 using MovingDay.Records;
 using MovingDay.Tests.Homes;
