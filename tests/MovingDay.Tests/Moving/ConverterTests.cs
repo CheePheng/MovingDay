@@ -89,7 +89,7 @@ public class ConverterTests
     [Fact]
     public void An_answer_stays_with_its_question()
     {
-        var reply = Moved<Reply>(Copy(Old.Document("Reply"), parent: Old.OtherId));
+        var reply = Moved<Reply>(Old.Document("Reply") with { Parent = Old.OtherId });
 
         Assert.Equal(Old.OtherId, reply.AnswerTo);
     }
@@ -97,14 +97,13 @@ public class ConverterTests
     [Fact]
     public void Files_are_known_by_their_content()
     {
-        var document = Copy(Old.Document("Letter"), files: [new("tides.txt", "tides.txt", "high"u8.ToArray()), new("again.txt", "again.txt", "high"u8.ToArray())]);
+        var document = Old.Document("Letter") with { Files = [new("tides.txt", "tides.txt", "high"u8.ToArray()), new("again.txt", "again.txt", "high"u8.ToArray())] };
 
         var files = Moved<Letter>(document).Files;
 
         Assert.Equal(["tides.txt", "again.txt"], files.Select(file => file.Name));
         Assert.Equal([4, 4], files.Select(file => file.Size));
-        Assert.All(files, file => Assert.Equal("e8e6e4e6fcb63b2eac1ec25ac5eba1e6f2a9e3dc3b1fb7d3b1c3b1d3f2ba8d3c".Length, file.Sha256.Length));
-        Assert.Equal(files[0].Sha256, files[1].Sha256);
+        Assert.All(files, file => Assert.Equal("6ef7c9b15ecdd69083724b84cfdc2100351963488b51b4ea2fcbddf493fbec94", file.Sha256)); // from sha256sum
     }
 
     [Fact]
@@ -121,17 +120,4 @@ public class ConverterTests
         Assert.Empty(conversion.Questions);
         return Assert.IsType<T>(conversion.Record);
     }
-
-    static NotesDocument Copy(NotesDocument document, Guid? parent = null, IReadOnlyList<NotesFile>? files = null) => new()
-    {
-        Id = document.Id,
-        Version = document.Version,
-        Form = document.Form,
-        Created = document.Created,
-        Changed = document.Changed,
-        ChangedBy = document.ChangedBy,
-        Items = document.Items,
-        Parent = parent,
-        Files = files ?? [],
-    };
 }
