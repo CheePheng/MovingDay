@@ -3,6 +3,7 @@
     <Project Path="src/MovingDay.Azure/MovingDay.Azure.csproj" />
     <Project Path="src/MovingDay.Core/MovingDay.Core.csproj" />
     <Project Path="src/MovingDay.Page/MovingDay.Page.csproj" />
+    <Project Path="src/MovingDay.Runner/MovingDay.Runner.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/MovingDay.Azure.Tests/MovingDay.Azure.Tests.csproj" />

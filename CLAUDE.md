@@ -25,7 +25,7 @@ project. Status, decisions and what is next: `TASKS.md`. Keep it up to date as y
 
 - `src/MovingDay.Core/`: reads the old export, converts, moves and checks. No database, no network, so the browser can run it.
 - `src/MovingDay.Azure/`: the new home, in SQL Server (EF Core) and Blob Storage.
-- `src/MovingDay.Mover/`: the program for the server, with its metrics and logs.
+- `src/MovingDay.Runner/`: the program for the server (`movingday prepare|move|check`), with its metrics and logs.
 - `src/MovingDay.Page/`: the demo.
 - `src/MovingDay.History/`: reads this repo's own history (DORA's numbers, tests before code).
 - `infra/`: Terraform. `lab/` is applied on every push, `azure/` is only tested. `monitoring/`: alarms and the dashboard.

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>movingday</AssemblyName>
+    <!-- The client of SQL Server doesn't work without the rules of the languages. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="prometheus-net.AspNetCore" />
+    <ProjectReference Include="../MovingDay.Azure/MovingDay.Azure.csproj" />
+    <ProjectReference Include="../MovingDay.Core/MovingDay.Core.csproj" />
+  </ItemGroup>
+</Project>
