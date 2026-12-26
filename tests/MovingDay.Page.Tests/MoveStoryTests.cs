@@ -1,5 +1,4 @@
 using MovingDay.Checking;
-using MovingDay.Moving;
 using MovingDay.Page.Story;
 
 namespace MovingDay.Page.Tests;
