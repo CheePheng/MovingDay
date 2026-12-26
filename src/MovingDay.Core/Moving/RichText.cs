@@ -1,4 +1,3 @@
-using System.Net;
 using System.Text;
 using System.Xml.Linq;
 using MovingDay.Notes;
@@ -152,5 +151,10 @@ public sealed class RichText
 
     static string Attribute(XElement element, string name) => element.Attribute(name)?.Value ?? "";
 
-    static string Escape(string text) => WebUtility.HtmlEncode(text);
+    /// <summary>Only what HTML needs. <c>WebUtility.HtmlEncode</c> would also turn “ë” into a number, and no search would find it.</summary>
+    static string Escape(string text) => text
+        .Replace("&", "&amp;", StringComparison.Ordinal)
+        .Replace("<", "&lt;", StringComparison.Ordinal)
+        .Replace(">", "&gt;", StringComparison.Ordinal)
+        .Replace("\"", "&quot;", StringComparison.Ordinal);
 }
