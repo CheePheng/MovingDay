@@ -4,11 +4,11 @@ using MovingDay.Notes;
 
 namespace MovingDay.Moving;
 
-/// <summary>The old office in a folder: the old server's own list, the boxes of the export, and the answers that people have given so far.</summary>
+/// <summary>The old office as files: the old server's own list, the boxes of the export, and the answers that people have given so far.</summary>
 public static partial class OldFolder
 {
     const string List = "list.csv";
-    const string Boxes = "*.dxl";
+    const string BoxesEndWith = ".dxl";
     const string Answers = "answers.json";
 
     public static void Write(string folder, OldOffice office)
@@ -23,12 +23,15 @@ public static partial class OldFolder
         }
     }
 
-    public static OldOffice Read(string folder)
+    public static OldOffice Read(string folder) => Read(Names(folder), name => File.OpenRead(Path.Combine(folder, name)));
+
+    /// <summary>Reads the files from anywhere else.</summary>
+    public static OldOffice Read(IEnumerable<string> names, Func<string, Stream> open)
     {
-        using var list = File.OpenText(Path.Combine(folder, List));
+        using var list = new StreamReader(open(List));
         return new OldOffice(
             OldList.Read(list),
-            [.. Directory.GetFiles(folder, Boxes).Order(StringComparer.Ordinal).Select(file => new Box(Path.GetFileName(file), () => File.OpenRead(file)))]);
+            [.. names.Where(name => name.EndsWith(BoxesEndWith, StringComparison.Ordinal)).Order(StringComparer.Ordinal).Select(name => new Box(name, () => open(name)))]);
     }
 
     public static void WriteAnswers(string folder, IEnumerable<Answer> answers)
@@ -37,12 +40,16 @@ public static partial class OldFolder
         JsonSerializer.Serialize(file, [.. answers], AnswersJson.Default.AnswerArray);
     }
 
-    public static IReadOnlyList<Answer> ReadAnswers(string folder)
+    public static IReadOnlyList<Answer> ReadAnswers(string folder) => ReadAnswers(Names(folder), name => File.OpenRead(Path.Combine(folder, name)));
+
+    public static IReadOnlyList<Answer> ReadAnswers(IEnumerable<string> names, Func<string, Stream> open)
     {
-        if (!File.Exists(Path.Combine(folder, Answers))) return [];
-        using var file = File.OpenRead(Path.Combine(folder, Answers));
+        if (!names.Contains(Answers)) return [];
+        using var file = open(Answers);
         return JsonSerializer.Deserialize(file, AnswersJson.Default.AnswerArray) ?? [];
     }
+
+    static IEnumerable<string> Names(string folder) => Directory.GetFiles(folder).Select(file => Path.GetFileName(file));
 
     [JsonSerializable(typeof(Answer[]))]
     [JsonSourceGenerationOptions(WriteIndented = true)]

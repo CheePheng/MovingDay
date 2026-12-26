@@ -9,11 +9,13 @@ if (args is not (["prepare"] or ["move", _] or ["check", _, _]))
 {
     Console.Error.WriteLine("""
         movingday prepare                    makes the database, its tables and the container for the files
-        movingday move <folder>              moves the records of the old office in this folder
-        movingday check <folder> <report>    compares every record and every file, and writes the result into a file
+        movingday move <export>              moves the records of the old office
+        movingday check <export> <report>    compares every record and every file, and writes the result into a file
+
+        The export of the old server lies in a folder, or in a container of the storage account: blob:<name>
 
         MOVINGDAY_SQL            the connection to the database
-        MOVINGDAY_FILES          the connection to the storage account
+        MOVINGDAY_FILES          the storage account: its address, or a connection string
         MOVINGDAY_CONTAINER      the container for the files (files)
         MOVINGDAY_WORKERS        how many records move at the same time (4)
         MOVINGDAY_METRICS_PORT   where Prometheus can fetch the numbers during a move (9100)
@@ -34,16 +36,17 @@ var home = new AzureHome(new AzureAddress(Setting("SQL"), Setting("FILES"), Sett
 var commands = new Commands(home, metrics, log);
 switch (args)
 {
-    case ["move", var folder]:
+    case ["move", var export]:
         using (metrics.Serve(Number("METRICS_PORT", "9100")))
         {
-            var code = await commands.MoveAsync(OldFolder.Read(folder), OldFolder.ReadAnswers(folder), Number("WORKERS", "4"), stop.Token);
+            var (old, answers) = Read(export);
+            var code = await commands.MoveAsync(old, answers, Number("WORKERS", "4"), stop.Token);
             await Task.Delay(TimeSpan.FromSeconds(Number("STAY_SECONDS", "0")), stop.Token);
             return code;
         }
 
-    case ["check", var folder, var report]:
-        return await commands.CheckAsync(OldFolder.Read(folder), report, stop.Token);
+    case ["check", var export, var report]:
+        return await commands.CheckAsync(Read(export).Office, report, stop.Token);
 
     default:
         await new Patience().AskAsync(async () => { await home.PrepareAsync(stop.Token); return true; }, () => log.LogWarning("The servers don't answer yet."), stop.Token);
@@ -55,6 +58,10 @@ void LetGo(PosixSignalContext signal)
     signal.Cancel = true;
     stop.Cancel();
 }
+
+static (OldOffice Office, IReadOnlyList<Answer> Answers) Read(string export) => export.StartsWith("blob:", StringComparison.Ordinal)
+    ? OldContainer.Read(StorageAccount.Container(Setting("FILES"), export["blob:".Length..]))
+    : (OldFolder.Read(export), OldFolder.ReadAnswers(export));
 
 static string Setting(string name, string? otherwise = null) =>
     Environment.GetEnvironmentVariable($"MOVINGDAY_{name}") ?? otherwise ?? throw new InvalidOperationException($"MOVINGDAY_{name} is not set.");

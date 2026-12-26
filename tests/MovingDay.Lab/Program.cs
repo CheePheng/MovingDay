@@ -18,6 +18,10 @@ switch (args)
         Console.WriteLine($"Saturday: {saturday.Records.Count} records. Sunday: {sunday.Records.Count} records, {sunday.Answers.Count} answers.");
         return 0;
 
+    case ["upload", var folder, var container]:
+        await OldContainer.UploadAsync(folder, StorageAccount.Container(Setting("FILES"), container), CancellationToken.None);
+        return 0;
+
     case ["break", var folder, var each, var report]:
         var home = new AzureHome(new AzureAddress(Setting("SQL"), Setting("FILES"), "files"));
         var result = await Breaker.BreakAsync(OldFolder.Read(folder), home, new AzureVandal(home), Number(each), new Random(1), CancellationToken.None);
@@ -26,7 +30,7 @@ switch (args)
         return result.Found == result.Broken && result.FalseAlarms == 0 ? 0 : 1;
 
     default:
-        Console.Error.WriteLine("lab make <folder> <records> <seed>\nlab break <folder> <times> <report>");
+        Console.Error.WriteLine("lab make <folder> <records> <seed>\nlab upload <folder> <container>\nlab break <folder> <times> <report>");
         return 2;
 }
 

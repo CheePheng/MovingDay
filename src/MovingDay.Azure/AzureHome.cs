@@ -15,7 +15,7 @@ using MovingDay.Records;
 namespace MovingDay.Azure;
 
 /// <param name="Sql">The connection to the database.</param>
-/// <param name="Files">The connection to the storage account.</param>
+/// <param name="Files">The storage account, by its address or by a connection string.</param>
 /// <param name="Container">The container for the files.</param>
 public sealed record AzureAddress(string Sql, string Files, string Container);
 
@@ -38,7 +38,7 @@ public sealed class AzureHome : INewHome
         options = new DbContextOptionsBuilder<HarbourDb>().UseSqlServer(address.Sql).Options;
 
         // The mover has its own patience. If the client waited, too, nobody would know for how long.
-        files = new BlobContainerClient(address.Files, address.Container, new BlobClientOptions { Retry = { MaxRetries = 0, NetworkTimeout = TimeSpan.FromSeconds(10), Mode = RetryMode.Fixed } });
+        files = StorageAccount.Container(address.Files, address.Container, new BlobClientOptions { Retry = { MaxRetries = 0, NetworkTimeout = TimeSpan.FromSeconds(10), Mode = RetryMode.Fixed } });
     }
 
     /// <summary>Makes the database, its tables and the container, unless they are there already.</summary>
