@@ -68,6 +68,7 @@ public class StormTests
 
     sealed class Storm(int seed, INewHome home)
     {
+        readonly INewHome home = home;
         readonly Random dice = new(seed);
         readonly List<Gate> waiting = [];
         int deathsLeft = 6;
@@ -126,17 +127,16 @@ public class StormTests
         }
     }
 
-    /// <summary>Saves whatever comes, without looking at the packing list.</summary>
+    /// <summary>Saves whatever comes, whether the packing list expects it or not.</summary>
     sealed class CarelessHome(MemoryHome home) : INewHome
     {
         public async Task<bool> SaveAsync(OfficeRecord record, CancellationToken stop)
         {
-            await home.MoveAgainAsync([record.Id], stop);
-            var version = record.Version;
-            record.Version = 99;
-            await home.SaveAsync(record, stop);
-            record.Version = version;
-            await home.OverwriteAsync(record.Id, stored => stored with { Columns = new Dictionary<string, object?>(stored.Columns) { ["Version"] = version } });
+            if (await home.SaveAsync(record, stop)) return true;
+            var other = new MemoryHome();
+            await other.ListAsync([new ListedRecord(record.Id, record.Version, "", 0)], stop);
+            await other.SaveAsync(record, stop);
+            home.Overwrite((await other.FindAsync(record.Id, stop))!);
             return true;
         }
 
