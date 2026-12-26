@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/MovingDay.Azure/MovingDay.Azure.csproj" />
     <Project Path="src/MovingDay.Core/MovingDay.Core.csproj" />
+    <Project Path="src/MovingDay.History/MovingDay.History.csproj" />
     <Project Path="src/MovingDay.Page/MovingDay.Page.csproj" />
     <Project Path="src/MovingDay.Runner/MovingDay.Runner.csproj" />
   </Folder>

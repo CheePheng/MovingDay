@@ -6,6 +6,7 @@
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
     <ProjectReference Include="../../src/MovingDay.Core/MovingDay.Core.csproj" />
+    <ProjectReference Include="../../src/MovingDay.History/MovingDay.History.csproj" />
     <Using Include="Xunit" />
   </ItemGroup>
 </Project>
