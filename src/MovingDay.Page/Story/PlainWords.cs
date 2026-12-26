@@ -14,10 +14,10 @@ public static class PlainWords
     /// <summary>What the visitor is asked, and why the program can't answer it.</summary>
     public static (string Ask, string Because) Of(Question question) => question.Why switch
     {
-        Why.UnclearDate => ("When does this permit end?", $"The old record says “{question.OldText}”. There is no such day."),
-        Why.UnclearAmount => ("What does this berth cost?", $"The old record says “{question.OldText}”. That is no number."),
+        Why.UnclearDate => ("When does it end?", $"The old record says “{question.OldText}”. There is no such day."),
+        Why.UnclearAmount => ("What does it cost?", $"The old record says “{question.OldText}”. That is no number."),
         Why.TwoVersions => ("Which of the two counts?", "Two people had the same record open and saved it two minutes apart. The old server kept both."),
-        Why.UnreadableFile => ("What about the file?", $"{question.OldText} is broken. The old server can't open it any more, either."),
+        Why.UnreadableFile => ("What about the file?", $"{question.OldText} is broken. The old server can’t open it any more, either."),
         _ => ($"What does “{question.Field}” mean?", $"The old record says “{question.OldText}”."),
     };
 
@@ -37,6 +37,6 @@ public static class PlainWords
     public static string Label(string column) => string.Concat(column.Select((letter, i) => i > 0 && char.IsUpper(letter) ? $" {char.ToLowerInvariant(letter)}" : $"{letter}"));
 
     static Choice Version(NotesDocument document) => new(
-        string.Create(CultureInfo.InvariantCulture, $"{Name(document.ChangedBy[^1])}, {document.Changed.Instant:HH:mm}: RM {document.Numbers("Cost")[0]:0}"),
+        string.Create(CultureInfo.InvariantCulture, $"{Name(document.ChangedBy[^1])}, {document.Changed.Instant:HH:mm}: RM\u00a0{document.Numbers("Cost")[0]:0}"),
         document.Id.ToString("N").ToUpperInvariant());
 }

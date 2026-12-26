@@ -1,8 +1,18 @@
 <section class="tally" aria-label="What the checker compares">
-    @if (Story.Opened is { New: null } gone)
+    @if (Story.Stage == Stage.Checking)
     {
-        <h3>The checker</h3>
-        <p>@(Story.Crates.First(crate => crate.Id == gone.Id).State == CrateState.Damaged ? "The old server lists this record, but it isn’t in the new home." : "It compares the two sides as soon as the record has moved.")</p>
+        <h3>The checker is looking</h3>
+        <p>It doesn’t know what has happened, so it compares every record on both sides.</p>
+    }
+    else if (Story.Opened is { New: null })
+    {
+        <h3>@(IsDamaged ? "A record is missing" : "The checker")</h3>
+        <p>@(IsDamaged ? "The old server lists it, but it isn’t in the new home." : "It compares the two sides as soon as the record has moved.")</p>
+    }
+    else if (Story.Verdict is { Name: "Record" } twice && IsDamaged)
+    {
+        <h3>One record too many</h3>
+        <p>It is @twice.Old, but @twice.New.</p>
     }
     else if (Story.Opened is { } open)
     {
@@ -21,10 +31,16 @@
             }
         </ul>
     }
+    @if (Story.Stage == Stage.Broken && IsDamaged)
+    {
+        <button class="go" @onclick="Story.MoveAgainAsync">Move @(Story.Broken == 1 ? "it" : "them") again</button>
+    }
 </section>
 
 @code {
     [Parameter, EditorRequired] public required MoveStory Story { get; set; }
+
+    bool IsDamaged => Story.Crates.First(crate => crate.Id == Story.Opened!.Id).State == CrateState.Damaged;
 
     int Wrong => Story.Opened!.Facts.Count(fact => !fact.IsSame);
 }

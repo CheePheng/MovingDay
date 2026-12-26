@@ -194,6 +194,8 @@ public sealed class MoveStory
         if (Opened?.New is not { } record || accident.On(record) is not { } damage) return;
         await damage.DoAsync(home, home, default);
         accidents.Add((record.Id, damage.Fact));
+        Stage = Stage.Checking;
+        Open(record.Id);
         await CheckAsync(Stage.Broken);
         Open(record.Id);
     }

@@ -10,7 +10,7 @@
         <div>
             @foreach (var accident in Story.Possible)
             {
-                <button @onclick="() => Story.BreakAsync(accident)"><b>… @accident.WhatIf</b><span>@accident.Story</span></button>
+                <button @onclick="() => BreakAsync(accident)"><b>… @accident.WhatIf</b><span>@accident.Story</span></button>
             }
         </div>
     }
@@ -18,4 +18,13 @@
 
 @code {
     [Parameter, EditorRequired] public required MoveStory Story { get; set; }
+
+    [Parameter] public EventCallback OnBreak { get; set; }
+
+    /// <summary>First the page goes back up to the record, so that people see what happens to it.</summary>
+    async Task BreakAsync(Accident accident)
+    {
+        await OnBreak.InvokeAsync();
+        await Story.BreakAsync(accident);
+    }
 }

@@ -23,7 +23,7 @@
                 <Tally Story="story" />
                 <NewRecord Story="story" />
             </div>
-            <WhatIf Story="story" />
+            <WhatIf Story="story" OnBreak="@(() => Browser.InvokeVoidAsync("show", "record"))" />
         </main>
     }
     <footer>

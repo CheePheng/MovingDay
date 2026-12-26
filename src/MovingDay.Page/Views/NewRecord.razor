@@ -65,7 +65,7 @@
     }
     else
     {
-        <p class="empty">Nothing here yet</p>
+        <p class="empty">@(Story.Stage is Stage.Checking or Stage.Broken ? "Nothing here any more" : "Nothing here yet")</p>
     }
 </article>
 
@@ -74,7 +74,8 @@
 
     static readonly HashSet<string> Elsewhere = ["Version", "Number", "Title", "Body", "CreatedAt", "CreatedBy", "ChangedAt", "ChangedBy", "AnswerTo", "ReplacedBy"];
 
-    bool Is(string fact) => Story.Opened!.Facts.Any(one => one.Name == fact && !one.IsSame);
+    /// <summary>Is this wrong? The page doesn't tell before the checker has looked.</summary>
+    bool Is(string fact) => Story.Stage != Stage.Checking && Story.Opened!.Facts.Any(one => one.Name == fact && !one.IsSame);
 
     string Css(string fact) => Is(fact) ? "different" : "";
 

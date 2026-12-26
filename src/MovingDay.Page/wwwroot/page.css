@@ -35,14 +35,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--pen); outline-offset: 2px; }
 
 /* The box */
-.box { background: linear-gradient(90deg, transparent calc(50% - 47px), rgb(255 246 226 / .34) calc(50% - 47px) calc(50% + 47px), transparent calc(50% + 47px)), var(--kraft); color: var(--stamp); border-bottom: 6px solid var(--kraft-dark); }
+.box { background: linear-gradient(90deg, transparent calc(50% + 345px), rgb(255 246 226 / .36) calc(50% + 345px) calc(50% + 439px), transparent calc(50% + 439px)), var(--kraft); color: var(--stamp); border-bottom: 6px solid var(--kraft-dark); }
 .box.small { border-bottom-width: 3px; }
 nav { max-width: var(--wide); margin: auto; padding: 18px 28px; display: flex; gap: 26px; align-items: baseline; }
 nav a { text-decoration: none; font-weight: 500; }
 nav a:hover { text-decoration: underline; }
 nav .brand { font-size: 26px; margin-right: auto; }
-.lid { max-width: var(--wide); margin: auto; padding: 34px 28px 64px; display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 72px; align-items: center; }
-h1 { margin: 0 0 22px; font-size: clamp(52px, 7.2vw, 104px); line-height: .9; letter-spacing: -.005em; text-wrap: balance; }
+.lid { max-width: var(--wide); margin: auto; padding: 34px 28px 64px; display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 56px; align-items: center; }
+h1 { margin: 0 0 22px; font-size: clamp(46px, 6.6vw, 95px); line-height: .92; }
 .lid p { max-width: 58ch; font-size: 19px; }
 .lid .note { margin-top: 14px; font-size: 15px; }
 .start { margin-top: 28px; padding: 20px 30px 18px; border: 0; background: var(--stamp); color: #ffe9c7; font-size: 28px; }
@@ -91,9 +91,9 @@ fieldset button:hover { background: rgb(255 255 255 / .35); }
 fieldset button[aria-pressed=true] { background: #241000; color: #fff; }
 
 /* Both sides */
-.stars { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 52px 0 16px; }
+.stars { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 52px 0 16px; }
 .stars h2, .whatif h2 { margin: 0 12px 0 0; font-size: 32px; }
-.stars button { padding: 6px 12px; border: 1.5px solid var(--ink); background: transparent; font-size: 15px; font-weight: 500; }
+.stars button { padding: 6px 10px; border: 1.5px solid var(--ink); background: transparent; font-size: 14.5px; font-weight: 500; }
 .stars button:hover { background: #fff; }
 .stars button.open { background: var(--ink); color: #fff; }
 .pair { display: grid; grid-template-columns: minmax(0, 1fr) 216px minmax(0, 1fr); align-items: start; gap: 18px; scroll-margin-top: 12px; }
@@ -134,6 +134,7 @@ fieldset button[aria-pressed=true] { background: #241000; color: #fff; }
 .tally li { position: relative; padding: 3px 0 3px 24px; border-top: 1px solid var(--line); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M2 10l4.5 5L16 2.5' fill='none' stroke='%231f3fa8' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") 1px 7px / 15px no-repeat; }
 .tally li.different { margin-bottom: 8px; padding: 10px 12px; border: 0; background: var(--red); color: #fff; font-weight: 600; }
 .tally li small { display: block; font-size: 14px; font-weight: 400; overflow-wrap: anywhere; max-height: 6em; overflow: hidden; }
+.tally .go { width: 100%; margin-top: 12px; padding: 14px 10px 12px; font-size: 21px; }
 .tally li small b { display: inline-block; width: 32px; font-weight: 600; }
 
 .new { min-height: 420px; padding: 24px 26px 22px; background: var(--paper); }
@@ -185,6 +186,7 @@ footer { max-width: var(--wide); margin: auto; padding: 28px; font-size: 15px; c
 #blazor-error-ui { display: none; position: fixed; inset: auto 0 0; padding: 14px 28px; background: var(--red); color: #fff; }
 
 @media (max-width: 1080px) {
+  .box { background: linear-gradient(90deg, transparent calc(100% - 130px), rgb(255 246 226 / .36) calc(100% - 130px) calc(100% - 56px), transparent calc(100% - 56px)), var(--kraft); }
   .lid { grid-template-columns: 1fr; gap: 40px; padding-bottom: 48px; }
   .label { max-width: 430px; }
   .pair { grid-template-columns: 1fr 1fr; }

@@ -26,7 +26,7 @@
         </nav>
         <div class="lid">
           <div>
-            <h1>The office moves. Nothing gets lost.</h1>
+            <h1>The office moves.<br>Nothing gets lost.</h1>
             <p>Port Otter’s harbour office has kept its records on one old Lotus Notes server since 1998. It will be switched off at the end of the year. Watch 312 records move into a new database, pull the plug in the middle, and see whether anything is missing.</p>
             <button class="start loading" disabled>Unpacking the tools</button>
             <p class="note">The real C# program runs in your browser. Only the harbour is made up.</p>
@@ -45,8 +45,9 @@
       </header>
     </div>
   </div>
-  <div id="blazor-error-ui">Something broke on this page. <a href=".">Load it again</a></div>
+  <div id="blazor-error-ui">The page couldn’t load completely. <a href=".">Load it again</a></div>
   <script>window.show = id => document.getElementById(id)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });</script>
-  <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+  <script src="_framework/blazor.webassembly#[.{fingerprint}].js" autostart="false"></script>
+  <script>Blazor.start().catch(error => { console.error(error); document.getElementById('blazor-error-ui').style.display = 'block'; });</script>
 </body>
 </html>
