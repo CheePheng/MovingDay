@@ -16,6 +16,9 @@ public abstract class HomeContract
     /// <summary>A new home with nothing in it.</summary>
     protected abstract Task<INewHome> EmptyAsync();
 
+    /// <summary>Somebody who can change that home behind the mover's back.</summary>
+    protected abstract IVandal Vandal(INewHome home);
+
     [Fact]
     public async Task A_permit_comes_back_as_it_was()
     {
@@ -202,6 +205,20 @@ public abstract class HomeContract
 
         Assert.Null(await home.FileAsync(hash, Stop));
         await home.StoreAsync(hash, "high"u8.ToArray(), Stop);
+        await home.StoreAsync(hash, "high"u8.ToArray(), Stop);
+
+        Assert.Equal("high"u8.ToArray(), (await home.FileAsync(hash, Stop))!.Value.ToArray());
+    }
+
+    [Fact]
+    public async Task Storing_a_file_again_repairs_it()
+    {
+        var home = await EmptyAsync();
+        var hash = "6ef7c9b15ecdd69083724b84cfdc2100351963488b51b4ea2fcbddf493fbec94";
+        await home.StoreAsync(hash, "high"u8.ToArray(), Stop);
+        await Vandal(home).ChangeFileAsync(hash, "hi"u8.ToArray(), Stop);
+        Assert.Equal("hi"u8.ToArray(), (await home.FileAsync(hash, Stop))!.Value.ToArray());
+
         await home.StoreAsync(hash, "high"u8.ToArray(), Stop);
 
         Assert.Equal("high"u8.ToArray(), (await home.FileAsync(hash, Stop))!.Value.ToArray());
