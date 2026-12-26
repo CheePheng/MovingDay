@@ -95,7 +95,6 @@ public sealed class AzureHomeTests : HomeContract, IAsyncDisposable
     [Fact]
     public async Task When_the_servers_do_not_answer_it_says_so_and_nothing_else()
     {
-        Assert.SkipWhen(Environment.GetEnvironmentVariable("MOVINGDAY_SQL") is null, "Needs the client of SQL Server to be of use at all");
         var nowhere = new AzureHome(new AzureAddress("Server=127.0.0.1,1;User Id=sa;Password=x;Connect Timeout=1;TrustServerCertificate=true;Database=none", "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=AAAA;BlobEndpoint=http://127.0.0.1:1/devstoreaccount1", "none"));
 
         await Assert.ThrowsAsync<NotReachableException>(() => nowhere.PackingListAsync(Stop));
