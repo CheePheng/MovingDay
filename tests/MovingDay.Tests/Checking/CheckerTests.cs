@@ -129,6 +129,26 @@ public class CheckerTests
         Assert.Equal([Id(9)], result.Missing);
     }
 
+    [Fact]
+    public async Task When_a_record_is_in_two_boxes_the_version_on_the_list_counts()
+    {
+        var newer = Documents[0] with { Version = 4, Items = [.. Documents[0].Items.Where(item => item.Name != "Fee"), Of("Fee", 1300m)] };
+        var (home, office) = await MovedAsync([.. Documents[1..], newer]);
+        var (_, before) = await MovedAsync(Documents);
+
+        Assert.True((await Checker.CheckAsync(office with { Boxes = [.. before.Boxes, .. office.Boxes] }, home, Stop)).IsComplete);
+    }
+
+    [Fact]
+    public async Task A_record_that_it_can_not_compare_is_not_right()
+    {
+        var (home, office) = await MovedAsync(Documents);
+
+        var result = await Checker.CheckAsync(office with { Boxes = [] }, home, Stop);
+
+        Assert.Equal((0, Documents.Length, false), (result.Records, result.NotCompared.Count, result.IsComplete));
+    }
+
     [Theory]
     [InlineData("DateFrom", "31.02.2001", "28.02.2001")]
     [InlineData("DateFrom", "31.02.2001", "")]
