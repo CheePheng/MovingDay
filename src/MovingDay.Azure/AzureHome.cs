@@ -42,13 +42,13 @@ public sealed class AzureHome : INewHome
     }
 
     /// <summary>Makes the database, its tables and the container, unless they are there already.</summary>
-    public async Task PrepareAsync(CancellationToken stop)
+    public Task PrepareAsync(CancellationToken stop) => ReachAsync(async () =>
     {
         await using var db = Open();
         await db.Database.EnsureCreatedAsync(stop).ConfigureAwait(false);
         foreach (var step in Privacy.Steps(db.Model)) await db.Database.ExecuteSqlRawAsync(step, stop).ConfigureAwait(false);
-        await files.CreateIfNotExistsAsync(cancellationToken: stop).ConfigureAwait(false);
-    }
+        return await files.CreateIfNotExistsAsync(cancellationToken: stop).ConfigureAwait(false);
+    }, stop);
 
     /// <summary>Tears it all down. Only for tests.</summary>
     public async Task DemolishAsync()
