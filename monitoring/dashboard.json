@@ -24,6 +24,7 @@
           "uid": "prometheus"
         },
         "enable": true,
+        "hide": true,
         "iconColor": "#dc3c3d",
         "expr": "ALERTS{alertname=\"MoveStandsStill\", alertstate=\"firing\"}",
         "titleFormat": "Alarm: the move stands still",

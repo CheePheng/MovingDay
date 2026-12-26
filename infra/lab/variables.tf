@@ -1,5 +1,5 @@
 variable "password" {
-  description = "For the database and for Grafana. Whoever starts the lab makes up a new one, and it ends with the lab."
+  description = "For the database, the storage and Grafana. Whoever starts the lab makes up a new one, and it ends with the lab."
   type        = string
   sensitive   = true
 }

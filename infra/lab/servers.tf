@@ -30,6 +30,7 @@ resource "docker_container" "storage" {
   name    = "storage"
   image   = docker_image.storage.image_id
   command = ["azurite-blob", "--blobHost", "0.0.0.0", "--disableProductStyleUrl", "--skipApiVersionCheck", "--silent"]
+  env     = ["AZURITE_ACCOUNTS=lab:${base64encode(var.password)}"]
 
   networks_advanced {
     name = docker_network.lab.name

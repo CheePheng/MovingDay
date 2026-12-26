@@ -3,11 +3,6 @@ data "docker_image" "movingday" {
   name = "movingday:lab"
 }
 
-locals {
-  # The name and the key of Azurite's only account are the same everywhere, and Microsoft publishes them.
-  storage = "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://storage:10000/devstoreaccount1"
-}
-
 # They are only made here. The lab starts them, kills them and starts them again.
 resource "docker_container" "mover" {
   count    = var.movers
@@ -19,7 +14,7 @@ resource "docker_container" "mover" {
 
   env = [
     "MOVINGDAY_SQL=Server=sql-server;Database=records;User Id=sa;Password=${var.password};TrustServerCertificate=true;Connect Timeout=5",
-    "MOVINGDAY_FILES=${local.storage}",
+    "MOVINGDAY_FILES=DefaultEndpointsProtocol=http;AccountName=lab;AccountKey=${base64encode(var.password)};BlobEndpoint=http://storage:10000/lab",
     "MOVINGDAY_STAY_SECONDS=6",
   ]
 

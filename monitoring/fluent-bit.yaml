@@ -28,6 +28,17 @@ pipeline:
       parser: movingday
       reserve_data: true
 
+    # An alarm needs a line that people can read, like everything else in the log.
+    - name: lua
+      match: alarm
+      call: words
+      code: |
+        function words(tag, time, record)
+          local firing = record["status"] == "firing"
+          record["Message"] = firing and "ALARM: " .. record["commonAnnotations"]["summary"] or "The alarm is over."
+          return 2, time, record
+        end
+
   outputs:
     - name: es
       match: "*"

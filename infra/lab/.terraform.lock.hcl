@@ -5,7 +5,9 @@ provider "registry.terraform.io/grafana/grafana" {
   version     = "5.3.0"
   constraints = "~> 5.3"
   hashes = [
+    "h1:IJ1f3NP5QHcfF/JMsGJjO577GxjzwQs38/eRa6/NFbA=",
     "h1:nN+f/bEDjOGy4YMIhy4GKqEUvHp1r7GSDkZKddLQWYo=",
+    "h1:tuOys0F2/yeZAWq1NC+bLhSpmfqJ2VGA32ZDX7Cv9Gc=",
     "zh:26131da5ed6679ff6e871d043a97748ff6a18ad0a3a46fe1f5a6b55c51a5ec39",
     "zh:310d72a3eda0493dfdbd2a2be6d8d14347418dbe0e3b1ea20c40103c77a169e2",
     "zh:36614f7b660485ca148f1231a35e8044c2e3ec591db8cfec8719f1e662fdc46b",
@@ -34,6 +36,8 @@ provider "registry.terraform.io/kreuzwerker/docker" {
   constraints = "~> 4.7"
   hashes = [
     "h1:5Ja6Ls3U05S22eICsWOoJSbkOfNIbvCwtgylDlywZ/w=",
+    "h1:6hDUAMnx0fxA8sjN05+cuUJKAxuW4N68BZiwZBWmUhg=",
+    "h1:HzzytbpOhZJuIsTJsxq0iN/mtrTkktS+goYm0+fBV9o=",
     "zh:218c89bc881f743d3badd045020015d4ea3fde20837638c6fb8e4425a1330baa",
     "zh:3f3ee5c3fe666c987e34ea0e5603bd1b799d21d0a604dc9e8df3bda59f68cc6c",
     "zh:58f6556d86ddedfbd277f0420666a2745ba85767fd5b97ced6564ff4a485d01e",
