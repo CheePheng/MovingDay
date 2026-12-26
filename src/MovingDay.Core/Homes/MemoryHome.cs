@@ -31,7 +31,7 @@ public sealed class MemoryHome : INewHome, IVandal
 
     public Task StoreAsync(string sha256, ReadOnlyMemory<byte> content, CancellationToken stop)
     {
-        lock (door) files.TryAdd(sha256, content.ToArray());
+        lock (door) files[sha256] = content.ToArray();
         return Task.CompletedTask;
     }
 

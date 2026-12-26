@@ -15,7 +15,7 @@ public interface INewHome
 
     Task<IReadOnlyDictionary<Guid, PackingLine>> PackingListAsync(CancellationToken stop);
 
-    /// <summary>Stores what is in a file, under its hash.</summary>
+    /// <summary>Stores what is in a file, under its hash. It is written even if it is there already, so storing it again also repairs it.</summary>
     Task StoreAsync(string sha256, ReadOnlyMemory<byte> content, CancellationToken stop);
 
     /// <summary>Saves a record with everything that belongs to it and ticks it off on the packing list: all of it, or nothing.</summary>
