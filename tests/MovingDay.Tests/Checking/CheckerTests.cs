@@ -103,7 +103,8 @@ public class CheckerTests
         var result = await Checker.CheckAsync(office, home, Stop);
 
         Assert.False(result.IsComplete);
-        Assert.Equal(([Id(2)], [Id(77)]), (result.Missing.ToArray(), result.Extra.ToArray()));
+        Assert.Equal([Id(2)], result.Missing);
+        Assert.Equal([Id(77)], result.Extra);
     }
 
     [Fact]
@@ -192,7 +193,7 @@ public class CheckerTests
     static object? Other(object? value) => value switch
     {
         null => "something",
-        string text when text.StartsWith('<') => text.Replace("</p>", "!</p>", StringComparison.Ordinal),
+        string text when text.StartsWith('<') => text + "<p>!</p>",
         string text => text + "!",
         int number => number + 1,
         decimal amount => amount + 0.01m,
