@@ -47,11 +47,11 @@ public sealed class Mover(INewHome home, Patience patience, IEnumerable<Answer>?
         var converter = new Converter(answers, otherVersions);
 
         var damaged = new List<string>();
-        var documents = Documents(old, damaged).Where(document => !(packing.TryGetValue(document.Id, out var line) && line.State == PackingState.Moved && line.Version >= document.Version));
-        await Parallel.ForEachAsync(
-            documents,
-            new ParallelOptions { MaxDegreeOfParallelism = workers, CancellationToken = stop },
-            async (document, stop) => await MoveAsync(document, converter, isListed: packing.ContainsKey(document.Id), stop).ConfigureAwait(false)).ConfigureAwait(false);
+        using var waiting = Documents(old, damaged)
+            .Where(document => !(packing.TryGetValue(document.Id, out var line) && line.State == PackingState.Moved && line.Version >= document.Version))
+            .GetEnumerator();
+        using var trouble = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        await Task.WhenAll(Enumerable.Range(0, workers).Select(_ => WorkAsync())).ConfigureAwait(false);
 
         packing = await AskAsync(() => home.PackingListAsync(stop), stop).ConfigureAwait(false);
         return new MoveResult(
@@ -59,6 +59,29 @@ public sealed class Mover(INewHome home, Patience patience, IEnumerable<Answer>?
             [.. packing.Values.Where(line => line.State == PackingState.Held)],
             [.. packing.Values.Where(line => line.State == PackingState.Waiting)],
             damaged);
+
+        // Takes the next document until there are no more. When one worker fails, the others stop, too.
+        async Task WorkAsync()
+        {
+            try
+            {
+                while (Next() is { } document) await MoveAsync(document, converter, isListed: packing.ContainsKey(document.Id), trouble.Token).ConfigureAwait(false);
+            }
+            catch
+            {
+                await trouble.CancelAsync().ConfigureAwait(false);
+                throw;
+            }
+        }
+
+        NotesDocument? Next()
+        {
+            lock (waiting)
+            {
+                trouble.Token.ThrowIfCancellationRequested();
+                return waiting.MoveNext() ? waiting.Current : null;
+            }
+        }
     }
 
     async Task MoveAsync(NotesDocument document, Converter converter, bool isListed, CancellationToken stop)

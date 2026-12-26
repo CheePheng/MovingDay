@@ -87,6 +87,12 @@ public sealed class MemoryHome : INewHome
         lock (door) return Task.FromResult(files.TryGetValue(sha256, out var content) ? new ReadOnlyMemory<byte>(content) : (ReadOnlyMemory<byte>?)null);
     }
 
+    /// <summary>Changes a record behind the back of the mover, as somebody with access to the database could.</summary>
+    public void Overwrite(StoredRecord record)
+    {
+        lock (door) records[record.Id] = record;
+    }
+
     static StoredRecord Stored(OfficeRecord record)
     {
         var columns = new Dictionary<string, object?>
