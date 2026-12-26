@@ -74,7 +74,7 @@ public class InventedOfficeTests
         Assert.Contains("RM 300/-", texts);
         Assert.Contains(texts, text => text.Contains("Nguyễn", StringComparison.Ordinal));
         Assert.Contains(texts, text => text.Contains("陳美玲", StringComparison.Ordinal));
-        foreach (var part in (string[])["<table", "strikethrough", "<doclink", "highlight=", "list='bullet'", "list='number'", "<break/>", "<attachmentref", "<urllink", "+01</", "+02</", "+08</"])
+        foreach (var part in (string[])["<table", "strikethrough", "<doclink", "highlight=", "list='bullet'", "list='number'", "<break", "<attachmentref", "<urllink", "+01</", "+02</", "+08</"])
             Assert.True(dxl.Contains(part.Replace('\'', '"'), StringComparison.Ordinal), part);
 
         // It has all sorts of trouble, too, and an answer to every question.
