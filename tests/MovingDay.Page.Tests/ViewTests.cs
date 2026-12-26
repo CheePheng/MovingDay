@@ -113,6 +113,39 @@ public class ViewTests : BunitContext
     }
 
     [Fact]
+    public async Task The_damage_shows_at_once_but_the_verdict_only_after_the_checker_has_looked()
+    {
+        await MoveAllAsync();
+        story.Open(story.Stars[1]);
+        var seen = new List<(string New, string Tally)>();
+        story.Changed += () =>
+        {
+            if (story.Stage == Stage.Checking) seen.Add((Render<NewRecord>(view => view.Add(it => it.Story, story)).Markup, Render<Tally>(view => view.Add(it => it.Story, story)).Markup));
+        };
+
+        await story.BreakAsync(Accidents.Named("comma"));
+
+        Assert.All(seen, page => Assert.Contains("RM 1.25", page.New));
+        Assert.All(seen, page => Assert.DoesNotContain("different", page.New + page.Tally));
+        Assert.Contains("different", Render<Tally>(view => view.Add(it => it.Story, story)).Markup);
+    }
+
+    [Fact]
+    public async Task A_damaged_record_can_be_moved_again_right_there()
+    {
+        await MoveAllAsync();
+        story.Open(story.Stars[1]);
+        await story.BreakAsync(Accidents.Named("lost"));
+        var tally = Render<Tally>(view => view.Add(it => it.Story, story));
+        Assert.Contains("isn’t in the new home", tally.Markup);
+
+        await tally.Find("button").ClickAsync(new());
+
+        Assert.Equal((Stage.Checked, true), (story.Stage, story.Check!.IsComplete));
+        Assert.NotNull(story.Opened!.New);
+    }
+
+    [Fact]
     public async Task Every_question_has_buttons_and_the_chosen_one_is_marked()
     {
         await story.StartAsync();
