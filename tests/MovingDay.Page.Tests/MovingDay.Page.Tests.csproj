@@ -3,8 +3,10 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="bunit" />
     <PackageReference Include="xunit.v3" />
     <ProjectReference Include="../../src/MovingDay.Page/MovingDay.Page.csproj" />
     <Using Include="Xunit" />
+    <None Include="../../src/MovingDay.Page/wwwroot/index.html" Link="wwwroot/index.html" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
