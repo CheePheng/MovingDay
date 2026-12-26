@@ -4,19 +4,34 @@ What works, what was decided and why, and what is next. Newest decisions first.
 
 ## Works
 
-- Nothing yet.
+- The mover, the checker, 22 kinds of accidents, and the page that lets visitors try all of it.
+- The new home in SQL Server and Blob Storage, and the program for the server with its metrics and logs.
+- The lab: Terraform sets up the servers, scripts kill movers and the database, Prometheus rings, Elasticsearch keeps the story.
+- The setup for Azure: tested, never applied.
+- The history: a replay of every test and its code, and DORA's five numbers.
+- The workflow is written and checked, but it hasn't run yet.
 
 ## Next
 
-1. The old side: read an export in Notes's own XML format (DXL), and make one up for the invented office.
-2. Convert, move, stop in the middle, carry on. Then the checker, and accidents for it to find.
-3. The page.
-4. SQL Server and Blob Storage, 40,000 records on GitHub, with movers killed at random.
-5. Terraform, monitoring, and an alarm that is tested by breaking things.
-6. The project's own numbers: DORA, and tests that came before their code.
+1. The first run on GitHub. All SQL and the whole lab run there for the first time, so expect repairs.
+2. The page goes online, with the numbers of that run.
+3. A second opinion: read everything once more with fresh eyes.
 
 ## Decisions
 
+- **The page is visited twice.** Once on GitHub's computer before it goes online, once on the live address afterwards. Only the second visit
+  counts as a release, because only that one sees what visitors see. The first visit found a bug on its first day: the page left out the
+  last drawing when changes came quickly.
+- **Results are only ever added.** The branch `proof` holds one line for each replayed commit and one for each release. If the server
+  doesn't answer, the script stops instead of starting a new, empty history.
+- **A replay doesn't ask what is known about packages today.** A weakness found next year says nothing about whether a test was red on its
+  day. A package that can't be downloaded isn't "red" either: it stops the replay.
+- **The checker needs the list, too.** The accident "nobody chose between two versions" went unnoticed: neither of the two documents knows
+  of the other, only the old server's list does. The tool that hides accidents found this, not a person.
+- **The alarm watches the result, not the servers.** It rings when records wait and none moves, whatever the reason is, and its text names
+  the call that gets no answer. An alarm for every server would ring at night for things that nobody has to do anything about.
+- **The movers go on by themselves.** After an outage nobody has to start anything. The pauses grow to 15 seconds at most.
+- **Log lines name records and never quote them.** The log goes to another server, and more people can read it.
 - **The old ID stays the key.** A Notes document has a universal ID of 32 hexadecimal digits, which is exactly a `uniqueidentifier`. So
   every old link still leads to the right record, and no table has to translate.
 - **The packing list comes from the old server's own list, not from the export.** An export can leave a document out without a word.

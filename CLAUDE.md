@@ -28,9 +28,13 @@ project. Status, decisions and what is next: `TASKS.md`. Keep it up to date as y
 - `src/MovingDay.Runner/`: the program for the server (`movingday prepare|move|check`), with its metrics and logs.
 - `src/MovingDay.Page/`: the demo.
 - `src/MovingDay.History/`: reads this repo's own history (DORA's numbers, tests before code).
-- `infra/`: Terraform. `lab/` is applied on every push, `azure/` is only tested. `monitoring/`: alarms and the dashboard.
+- `tests/MovingDay.Lab/`: makes the big office and breaks copies on purpose. Every other folder in `tests/` holds the tests of one project.
+- `infra/`: Terraform. `lab/` is applied on every push, `azure/` is only tested. `monitoring/`: alarms, logs and the dashboard.
+- `scripts/`: what the workflow runs. `lab/` is the big move, `replay.sh` the history, `proof.sh` keeps results on the branch `proof`,
+  `browser/` plays the page's story. `docs/`: what to do when the alarm rings.
 
 ## Environment (Windows dev machine)
 
 - .NET SDK 10. No Docker, no SQL Server: what needs them runs on GitHub. Portable tools are in `.tools/`, never committed.
-- Before finishing: `dotnet format --verify-no-changes`, `dotnet build`, `dotnet test`. LF line endings.
+- Before finishing: `dotnet format --verify-no-changes`, `dotnet build`, `dotnet test`. LF line endings. After a change to the page, play its
+  story: publish it, serve it, and `BROWSER=msedge node scripts/browser/visit.mjs <address>`.
