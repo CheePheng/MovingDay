@@ -80,14 +80,9 @@ public sealed class Converter(IEnumerable<Answer>? answers = null, IReadOnlyDict
         record.Readers = [.. document.Readers.Select(reader => PersonName.Of(reader).Full)];
 
         var contents = new Dictionary<string, ReadOnlyMemory<byte>>();
-        foreach (var file in document.Files)
+        foreach (var file in document.Files.Where(file => !file.IsReadable)) old.Agreed(document.Id, $"File {file.StoredAs}", file.Name, Why.UnreadableFile);
+        foreach (var file in document.Files.Where(file => file.IsReadable))
         {
-            if (!file.IsReadable)
-            {
-                old.Agreed(document.Id, $"File {file.StoredAs}", file.Name, Why.UnreadableFile);
-                continue;
-            }
-
             var hash = System.Convert.ToHexStringLower(SHA256.HashData(file.Bytes.Span));
             contents[hash] = file.Bytes;
             record.Files.Add(new RecordFile(file.Name, file.Bytes.Length, hash));
@@ -149,12 +144,12 @@ public sealed class Converter(IEnumerable<Answer>? answers = null, IReadOnlyDict
         public System.Xml.Linq.XElement? RichText(string name) => Take(name)?.RichText;
 
         /// <summary>The fields that nobody has asked for. Those with a $ belong to Notes itself.</summary>
-        public List<OtherField> Rest() =>
-        [
-            .. document.Items
-                .Where(item => !read.Contains(item.Name) && !item.IsReaders && !item.Name.StartsWith('$') && item.Shown.Length > 0)
-                .Select(item => new OtherField(item.Name, item.Shown)),
-        ];
+        public List<OtherField> Rest()
+        {
+            var rest = document.Items.Where(item => !read.Contains(item.Name) && !item.IsReaders && !item.Name.StartsWith('$')).ToList();
+            foreach (var item in rest.Where(item => item.RichText is not null)) Agreed(document.Id, item.Name, item.RichText!.Value.Trim(), Why.UnknownContent);
+            return [.. rest.Where(item => item.Shown.Length > 0).Select(item => new OtherField(item.Name, item.Shown))];
+        }
 
         /// <summary>The answer to a question, or null as long as there is none that makes sense.</summary>
         public string? Asked(Guid record, string field, string oldText, Why why, Func<string, bool> makesSense)
@@ -199,7 +194,7 @@ public sealed class Converter(IEnumerable<Answer>? answers = null, IReadOnlyDict
             }
             catch (FormatException)
             {
-                return DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out var moment) ? moment : null;
+                return DateTimeOffset.TryParseExact(text, "yyyy-MM-ddTHH:mmzzz", CultureInfo.InvariantCulture, DateTimeStyles.None, out var moment) ? moment : null;
             }
         }
     }

@@ -139,9 +139,10 @@ public sealed class RichText
     void File(XElement place)
     {
         var storedAs = Attribute(place, "name");
-        var number = files.TakeWhile(file => file.StoredAs != storedAs).Count() + 1;
-        if (number > files.Count) unknown.Add($"attachmentref {storedAs}");
-        else html.Append($"<a href=\"file:{number}\">{Escape(files[number - 1].Name)}</a>");
+        var file = files.FirstOrDefault(file => file.StoredAs == storedAs);
+        if (file is null) unknown.Add($"attachmentref {storedAs}");
+        else if (!file.IsReadable) html.Append(Escape(file.Name));
+        else html.Append($"<a href=\"file:{files.Where(other => other.IsReadable).TakeWhile(other => other != file).Count() + 1}\">{Escape(file.Name)}</a>");
     }
 
     static bool IsHarmless(string address) =>
