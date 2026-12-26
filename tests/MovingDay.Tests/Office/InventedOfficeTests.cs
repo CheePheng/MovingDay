@@ -1,7 +1,6 @@
 using MovingDay.Checking;
 using MovingDay.Homes;
 using MovingDay.Moving;
-using MovingDay.Notes;
 using MovingDay.Office;
 using MovingDay.Records;
 
@@ -145,5 +144,5 @@ public class InventedOfficeTests
 
     static bool Same(object? meant, object? arrived) => meant is IEnumerable<string> list ? arrived is IEnumerable<string> other && list.SequenceEqual(other) : Equals(meant, arrived);
 
-    static string Shown(object? value) => value is IEnumerable<string> list and not string ? string.Join(" | ", list) : $"{value ?? "nothing"}";
+    static string Shown(object? value) => value is IEnumerable<string> list ? string.Join(" | ", list) : $"{value ?? "nothing"}";
 }
