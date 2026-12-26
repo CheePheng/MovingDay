@@ -49,6 +49,12 @@ public class RichTextTests
     }
 
     [Fact]
+    public void Letters_stay_letters_so_that_a_search_finds_them()
+    {
+        Assert.Equal("<p>Zoë, Nguyễn, 陳美玲, “O'Brien” 🦦</p>", Html("<par>Zoë, Nguyễn, 陳美玲, “O'Brien” 🦦</par>"));
+    }
+
+    [Fact]
     public void Line_breaks_and_lists()
     {
         Assert.Equal(
