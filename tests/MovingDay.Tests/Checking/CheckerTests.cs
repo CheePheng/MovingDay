@@ -269,6 +269,22 @@ public class CheckerTests
     }
 
     [Theory]
+    [InlineData("<text/>")]
+    [InlineData("<text> </text>")]
+    [InlineData("<textlist><text/><text/></textlist>")]
+    public async Task An_empty_list_of_readers_means_everybody(string names)
+    {
+        var (home, office) = await MovedAsync($"<item name='DocReaders' names='true' readers='true'>{names}</item>");
+        var stored = (await home.FindAsync(Old.Id, Stop))!;
+        Assert.Empty(stored.Readers);
+        Assert.True((await Checker.CheckAsync(office, home, Stop)).IsComplete);
+
+        // The database would show the record only to somebody without a name, so to nobody.
+        await home.ChangeAsync(stored with { Readers = ["CN="] }, Stop);
+        Assert.Equal(["Readers"], Names(await Checker.CheckAsync(office, home, Stop)));
+    }
+
+    [Theory]
     [InlineData("<par>Cost: <run><font style='strikethrough'/>RM 300</run></par>", "<p>Cost: RM 300</p>")]
     [InlineData("<par>one</par><par>two</par>", "<p>onetwo</p>")]
     [InlineData("<par>a &amp; b</par>", "<p>a &amp;amp; b</p>")]
