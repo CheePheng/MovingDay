@@ -16,7 +16,7 @@ concurrency:
 
 defaults:
   run:
-    shell: bash # -eo pipefail, so a command that fails before a pipe fails the step
+    shell: bash scripts/step.sh {0} # also shows everybody why a step has failed
 
 env:
   DOTNET_NOLOGO: "1"
