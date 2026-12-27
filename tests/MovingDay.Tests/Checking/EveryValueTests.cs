@@ -67,6 +67,9 @@ public class EveryValueTests
         {
             yield return ("a decision is not there", record with { Decisions = [.. record.Decisions.Where(it => it != decision)] });
             yield return ("a decision is about another field", record with { Decisions = Replace(record.Decisions, decision, decision with { Field = $"{decision.Field}x" }) });
+            yield return ("a decision says something else", record with { Decisions = Replace(record.Decisions, decision, decision with { NewText = $"{decision.NewText}!" }) });
+            yield return ("somebody else made a decision", record with { Decisions = Replace(record.Decisions, decision, decision with { DecidedBy = "Somebody" }) });
+            yield return ("a decision was made on another day", record with { Decisions = Replace(record.Decisions, decision, decision with { DecidedAt = decision.DecidedAt.AddDays(1) }) });
             yield return ("a decision is about another text", record with { Decisions = Replace(record.Decisions, decision, decision with { OldText = $"{decision.OldText}x" }) });
         }
 

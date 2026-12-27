@@ -192,6 +192,41 @@ public class CheckerTests
         Assert.False((await Checker.CheckAsync(office, home, Stop)).IsComplete);
     }
 
+    public static TheoryData<Func<Answer, Answer>> Mistakes =>
+    [
+        right => right with { Text = "12.50" },
+        right => right with { By = "Ben Achterberg/Harbour/PortOtter" },
+        right => right with { At = right.At.AddDays(1) },
+    ];
+
+    [Theory]
+    [MemberData(nameof(Mistakes))]
+    public async Task What_the_mover_says_about_a_decision_is_not_simply_believed(Func<Answer, Answer> mistake)
+    {
+        Answer rosas = new(Old.Id, "Fee", "as agreed", "1250.00", "Rosa Lindqvist/Harbour/PortOtter", DateTimeOffset.UnixEpoch);
+        var (home, office) = await MovedAsync([Old.Document("Permit", Of("Fee", "as agreed"))], mistake(rosas));
+
+        Assert.Contains("Decisions", Names(await Checker.CheckAsync(office with { Answers = [rosas] }, home, Stop)));
+        Assert.Equal(["Decisions"], Names(await Checker.CheckAsync(office with { Answers = [] }, home, Stop))); // nobody has said anything
+    }
+
+    [Fact]
+    public async Task Whoever_names_neither_of_two_versions_has_not_chosen_one()
+    {
+        NotesDocument[] documents = [Old.Document("Letter"), Old.Document("Letter") with { Id = Old.OtherId, Parent = Old.Id, IsConflict = true }];
+        var (home, office) = await MovedAsync(documents, new Answer(Old.Id, "Version", "", $"{Old.OtherId:N}", "Rosa", default));
+
+        // A mover that takes a mistyped answer as it is lets both of them disappear.
+        var mistyped = Id(1);
+        foreach (var id in new[] { Old.Id, Old.OtherId })
+        {
+            var stored = (await home.FindAsync(id, Stop))!;
+            await home.ChangeAsync(stored with { Decisions = [stored.Decisions[0] with { NewText = $"{mistyped:N}" }], Columns = new Dictionary<string, object?>(stored.Columns) { ["ReplacedBy"] = mistyped } }, Stop);
+        }
+
+        Assert.Equal(["ReplacedBy", "ReplacedBy"], Names(await Checker.CheckAsync(office with { Answers = [office.Answers[0] with { Text = $"{mistyped:N}" }] }, home, Stop)));
+    }
+
     [Fact]
     public async Task Of_two_versions_the_one_that_counts_is_the_one_that_somebody_chose()
     {
