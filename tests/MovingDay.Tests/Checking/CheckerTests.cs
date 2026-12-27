@@ -236,7 +236,9 @@ public class CheckerTests
     {
         var document = Old.Document("Letter") with { IsTruncated = true, Files = [new("plan.wpd", "plan.wpd", default, IsReadable: false)] };
         var (home, office) = await MovedAsync([document], new Answer(Old.Id, "Record", "Move it", "Rosa", default), new Answer(Old.Id, "File plan.wpd", "Leave it out", "Rosa", default));
-        Assert.True((await Checker.CheckAsync(office, home, Stop)).IsComplete);
+        var result = await Checker.CheckAsync(office, home, Stop);
+        Assert.True(result.IsComplete);
+        Assert.Equal(0, result.Files); // because nobody can open it
 
         await home.ChangeAsync((await home.FindAsync(Old.Id, Stop))! with { Decisions = [] }, Stop);
         Assert.Equal(["Record", "File plan.wpd"], Names(await Checker.CheckAsync(office, home, Stop)));

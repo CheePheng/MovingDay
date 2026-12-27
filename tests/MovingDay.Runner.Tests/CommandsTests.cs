@@ -189,7 +189,7 @@ public sealed class CommandsTests : IDisposable
 
         var report = await ReportAsync();
         Assert.True(report.GetProperty("complete").GetBoolean());
-        Assert.Equal((312, 117), (report.GetProperty("records").GetInt32(), report.GetProperty("files").GetInt32()));
+        Assert.Equal((312, 116), (report.GetProperty("records").GetInt32(), report.GetProperty("files").GetInt32()));
         Assert.InRange(report.GetProperty("facts").GetInt32(), 5000, 8000);
         Assert.All(["different", "missing", "extra", "held", "notCompared"], name => Assert.Equal(0, report.GetProperty(name).GetInt32()));
     }
