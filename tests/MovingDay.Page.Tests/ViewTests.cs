@@ -47,20 +47,31 @@ public class ViewTests : BunitContext
     [Fact]
     public async Task After_a_power_cut_it_says_what_was_safe()
     {
-        var steps = 0;
-        MoveStory? cut = null;
-        cut = new MoveStory((_, stop) =>
-        {
-            if (++steps == 100) cut!.PullThePlug();
-            stop.ThrowIfCancellationRequested();
-            return Task.CompletedTask;
-        });
-        await cut.StartAsync();
+        var cut = await CutAsync();
 
         var head = Render<StageHead>(view => view.Add(it => it.Story, cut));
 
         Assert.Contains($"{cut.Moved} records are safe", head.Markup);
         Assert.Equal(["Carry on"], head.FindAll("button").Select(button => button.TextContent.Trim()));
+    }
+
+    [Fact]
+    public async Task At_the_end_it_says_only_what_has_really_happened()
+    {
+        var cut = await CutAsync();
+        var before = cut.Moved;
+        await MoveAllAsync(cut);
+
+        // The list names 117 files. One of them couldn't be opened on the old server any more.
+        Assert.Equal((117, 116), (cut.Files, cut.FilesStored));
+        Assert.Contains("312 records, 116 files", Head(cut));
+        Assert.Contains("One more file was broken there already.", Head(cut));
+        Assert.Contains($"The first {before} didn’t move again.", Head(cut));
+
+        await cut.BreakManyAsync(10, new Random(1));
+        await cut.MoveAgainAsync();
+        Assert.Contains("Everything is there", Head(cut));
+        Assert.DoesNotContain("move again", Head(cut));
     }
 
     [Fact]
@@ -178,15 +189,31 @@ public class ViewTests : BunitContext
         Assert.NotNull(story.Opened!.New);
     }
 
-    string Head() => Render<StageHead>(view => view.Add(it => it.Story, story)).Markup;
+    string Head(MoveStory? of = null) => Render<StageHead>(view => view.Add(it => it.Story, of ?? story)).Markup;
 
     string[] Buttons() => [.. Render<StageHead>(view => view.Add(it => it.Story, story)).FindAll("button").Select(button => button.TextContent.Trim())];
 
-    async Task MoveAllAsync()
+    async Task MoveAllAsync(MoveStory? of = null)
     {
-        await story.StartAsync();
-        foreach (var question in story.Questions) story.Answer(question, story.ChoicesFor(question)[0]);
-        await story.StartAsync();
+        var all = of ?? story;
+        await all.StartAsync();
+        foreach (var question in all.Questions) all.Answer(question, all.ChoicesFor(question)[0]);
+        await all.StartAsync();
+    }
+
+    /// <summary>Somebody has pulled the plug after a while.</summary>
+    static async Task<MoveStory> CutAsync()
+    {
+        var steps = 0;
+        MoveStory? cut = null;
+        cut = new MoveStory((_, stop) =>
+        {
+            if (++steps == 100) cut!.PullThePlug();
+            stop.ThrowIfCancellationRequested();
+            return Task.CompletedTask;
+        });
+        await cut.StartAsync();
+        return cut;
     }
 
     /// <summary>The words of a piece of HTML, without tags and extra spaces.</summary>
