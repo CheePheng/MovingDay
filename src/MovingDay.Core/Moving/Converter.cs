@@ -20,7 +20,7 @@ public sealed class Converter(IEnumerable<Answer>? answers = null, IReadOnlyDict
 {
     static readonly HashSet<string> Forms = ["Berth Permit", "Permit", "Repair Order", "Complaint", "Incident Report", "Letter", "Reply"];
 
-    readonly Dictionary<(Guid, string), Answer> answers = (answers ?? []).ToDictionary(answer => (answer.Record, answer.Field));
+    readonly ILookup<(Guid, string, string), Answer> answers = (answers ?? []).ToLookup(answer => (answer.Record, answer.Field, answer.OldText));
     readonly IReadOnlyDictionary<Guid, Guid> otherVersions = otherVersions ?? new Dictionary<Guid, Guid>();
     readonly HashSet<Guid> haveOtherVersions = [.. otherVersions?.Values ?? []];
 
@@ -109,7 +109,7 @@ public sealed class Converter(IEnumerable<Answer>? answers = null, IReadOnlyDict
     {
         var record = otherVersions.TryGetValue(document.Id, out var original) ? original : document.Id;
         if (record == document.Id && !haveOtherVersions.Contains(document.Id)) return null;
-        return old.Asked(record, "Version", "", Why.TwoVersions, text => Guid.TryParse(text, out _)) is { } counts && Guid.Parse(counts) != document.Id
+        return old.Asked(record, "Version", "", Why.TwoVersions, text => Guid.TryParse(text, out var one) && (one == record || otherVersions.GetValueOrDefault(one) == record)) is { } counts && Guid.Parse(counts) != document.Id
             ? Guid.Parse(counts)
             : null;
     }
@@ -118,7 +118,7 @@ public sealed class Converter(IEnumerable<Answer>? answers = null, IReadOnlyDict
     static string? Name(string? text) => text is null ? null : PersonName.Of(text).Full;
 
     /// <summary>Reads the fields of a document, whatever type they had in the year it was written, and remembers which ones were used.</summary>
-    sealed class Fields(NotesDocument document, Dictionary<(Guid, string), Answer> answers)
+    sealed class Fields(NotesDocument document, ILookup<(Guid, string, string), Answer> answers)
     {
         readonly HashSet<NotesItem> used = new(ReferenceEqualityComparer.Instance);
 
@@ -157,10 +157,13 @@ public sealed class Converter(IEnumerable<Answer>? answers = null, IReadOnlyDict
             return [.. rest.Where(item => IsPlain(item) && item.Shown.Length > 0).Select(item => new OtherField(item.Name, item.Shown))];
         }
 
-        /// <summary>The answer to a question, or null as long as there is none that makes sense.</summary>
+        /// <summary>
+        /// The last answer to a question, or null as long as there is none that makes sense. If the office has changed the words by now, it
+        /// has to be asked again.
+        /// </summary>
         public string? Asked(Guid record, string field, string oldText, Why why, Func<string, bool> makesSense)
         {
-            if (answers.TryGetValue((record, field), out var answer) && makesSense(answer.Text))
+            if (answers[(record, field, oldText)].LastOrDefault() is { } answer && makesSense(answer.Text))
             {
                 Decisions.Add(new Decision(field, oldText, answer.Text, Name(answer.By), answer.At));
                 return answer.Text;
