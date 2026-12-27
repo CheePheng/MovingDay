@@ -18,9 +18,9 @@
     {
         <h2>@PlainWords.Number(Listed) records and two bad days</h2>
         <p class="lead">
-            On the first page, 312 records move inside your browser. After every change to this program, GitHub’s computers move a much bigger
-            office into a real SQL Server, and do what they can to make something go wrong. These are the results of
-            <a href="@results.Run">the run on @Day(results.At)</a>.
+            On the first page, 312 records move inside your browser. After a change to this program, GitHub’s computers move a much bigger
+            office into a real SQL Server, and do what they can to make something go wrong. These numbers come from
+            <a href="@results.Run">the newest run that passed</a>, on @Day(results.At).
         </p>
 
         <div class="delivery">
@@ -38,8 +38,8 @@
                 <li>
                     <h3>Saturday: somebody kills the movers</h3>
                     <p>
-                        Three movers carry the records. @results.Saturday.Kills times, at a random moment, one of them is killed in the middle
-                        of its work. The others go on, and it starts again.
+                        Three movers carry the records. @results.Saturday.Kills times, one of them is killed at a random moment. Sometimes it is
+                        saving a record, sometimes it is still starting. The others go on, and it starts again.
                         @PlainWords.Number(results.Saturday.Check.Held) records stay behind, because only a person can decide what they mean.
                     </p>
                 </li>
@@ -48,7 +48,7 @@
                     <p>
                         The office has answered, and it has kept working in the meantime, so the rest and the changes follow. In the middle of
                         it the database is gone for @Seconds(results.Sunday.OffFor). An alarm rings after @Seconds(results.Sunday.AlarmAfter).
-                        As soon as the database is back, the records move again, and nobody has to start anything.
+                        When the database is back, the records move again, and nobody has to start anything.
                     </p>
                 </li>
                 <li>
@@ -68,10 +68,10 @@
             <section>
                 <h2>The worst possible moment</h2>
                 <p>
-                    @(results.Interrupted.Records == 1 ? "Once" : $"{results.Interrupted.Records} times"), a mover was killed when the file of a
-                    record was already stored, but the record itself wasn’t. This is one of them, from the movers’ own log. The file gets its
-                    name from its content, so the second copy is the first one again. And the record is ticked off in the same step in which
-                    it is saved.
+                    That is when the file of a record is already stored, and the record itself isn’t. It has happened to
+                    @(results.Interrupted.Records == 1 ? "one record. This is its story" : $"{results.Interrupted.Records} records. This is the story of one of them"),
+                    from the movers’ own log. The file gets its name from its content, so the second copy is the first one again. And the
+                    record is ticked off in the same step in which it is saved.
                 </p>
                 <table class="clock">
                     @foreach (var step in example.Steps)
@@ -98,7 +98,7 @@
                     }
                 </table>
                 <figure>
-                    <a href="dashboard.png"><img src="dashboard.png" alt="A dashboard with six panels: records that wait, records moved per second, how long each call takes, calls without an answer, and the log." width="1440" height="1130" loading="lazy"></a>
+                    <a href="dashboard.png"><img src="dashboard.png" alt="A dashboard: four numbers at the top, below them four graphs with the time of the alarm in red, and the log at the bottom." width="1440" height="1130" loading="lazy"></a>
                     <figcaption>What the people on duty see: the dashboard during that Sunday. It opens larger.</figcaption>
                 </figure>
             </div>
@@ -107,24 +107,31 @@
         <section>
             <h2>First the test, then the code</h2>
             <p>
-                Every rule of this program began as a test that failed, and only then came the code. Anybody can say that. So GitHub goes back to
-                each of those commits and runs the tests as they were at that moment. The test has to fail before the code is there, and pass
-                afterwards.
+                For each rule of this program, the test was saved before the code. Anybody can say that. So GitHub goes back to those moments and
+                tries it: without the code the test has to fail, and with the code it has to pass.
             </p>
             <dl class="numbers">
                 <div>
-                    <dt>Rules with a test that failed first</dt>
+                    <dt>Rules for which that is true</dt>
                     <dd>@Replay.Proven of @Replay.Behaviours</dd>
                 </div>
                 <div>
                     <dt>Tests today</dt>
-                    <dd>@results.Tests tests<small>all of them run after every change</small></dd>
+                    <dd>@results.Tests tests<small>all of them have to pass before a change goes online</small></dd>
                 </div>
             </dl>
             @if (Replay.NotProven.Count > 0)
             {
                 <p>These could not be proven: @string.Join("; ", Replay.NotProven).</p>
             }
+            <details>
+                <summary>For engineers</summary>
+                <p>
+                    Each rule is a pair of commits, <code>Test: …</code> and <code>Code: …</code>. A test that doesn’t compile yet, because the
+                    code is missing, counts as one that fails. The rules of the alarm have tests of their own and aren’t counted here.
+                    <a href="https://github.com/CheePheng/MovingDay/commits/main">All commits</a>
+                </p>
+            </details>
         </section>
 
         <section>
@@ -137,8 +144,8 @@
             {
                 <p>
                     A program has to arrive as well. These are the five numbers with which <a href="https://dora.dev/guides/dora-metrics/">DORA’s research</a>
-                    looks at that, measured on this very page: @Dora.Deployments releases with @Dora.Changes changes, from @Day(since) to @Day(until).
-                    It is one small program and one developer, so there isn’t much to compare it with.
+                    looks at that, measured on this page: @Dora.Deployments releases with @Dora.Changes changes, from @Day(since) to @Day(until).
+                    It is one small program, so there isn’t much to compare it with.
                 </p>
                 <dl class="numbers">
                     <div>
@@ -150,15 +157,15 @@
                         <dd>@(Dora.MinutesBetweenDeployments is { } pause ? PlainWords.Duration(pause) : "only one yet")</dd>
                     </div>
                     <div>
-                        <dt>Releases that broke the page</dt>
+                        <dt>Releases with a mistake that visitors could see</dt>
                         <dd>@Dora.Failed of @Dora.Deployments</dd>
                     </div>
                     <div>
-                        <dt>Until a broken page worked again</dt>
-                        <dd>@(Dora.RecoveryMinutes is { } recovery ? PlainWords.Duration(recovery) : Dora.Failed == 0 ? "not broken yet" : "still broken")</dd>
+                        <dt>Until such a mistake was gone</dt>
+                        <dd>@(Dora.RecoveryMinutes is { } recovery ? PlainWords.Duration(recovery) : Dora.Failed == 0 ? "none so far" : "not gone yet")</dd>
                     </div>
                     <div>
-                        <dt>Releases that repaired something visitors had seen</dt>
+                        <dt>Releases that repaired such a mistake</dt>
                         <dd>@Math.Round(Dora.ReworkRate * Dora.Deployments) of @Dora.Deployments</dd>
                     </div>
                 </dl>

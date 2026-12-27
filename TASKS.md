@@ -14,15 +14,33 @@ What works, what was decided and why, and what is next. Newest decisions first.
 
 ## Next
 
-1. A second opinion: read everything once more with fresh eyes.
+Nothing is planned. A real move would also need new homes for the old forms, for the mails that the old system sent by itself, and for the
+rights of each group.
 
 ## Decisions
 
+- **Two reviews found 16 things.** After the first release, one of them read the code with fresh eyes, and the other one compared every
+  sentence on the page with what the code and the run really show. The next six entries come from that.
+- **What is in the export but not on the list has to arrive, too.** A record that somebody wrote after the list was made could get lost on
+  its way, and the checker said that all was well. Now everything has to arrive that is on the list or in the export.
+- **Nothing is left out without a word.** A ticked box, a hidden paragraph, or a second field with the same name: nobody had read them, so
+  nobody missed them. Now both sides keep them or ask about them. Only the fields that Notes keeps for itself (`$…`) stay behind.
+- **An answer belongs to the words that it was given for.** If somebody in the office changes the old record afterwards, the question comes
+  back. And the checker compares each decision with the answers themselves, not with what the mover has made of them.
+- **One bad record doesn't stop the move.** If SQL Server refuses a record, it waits with the number of the error, and the others go on.
+  Before, every mover that came to it stopped there.
+- **The alarm doesn't give up.** When all movers were gone, it went out after 15 minutes, although everything still waited. And while a new
+  list was on its way, nobody knew about the records on it. In Azure the alarm comes with a second `apply`, because Azure takes it only when
+  there are logs.
+- **A repair counts against the release before it.** At the end of the move in the browser, the first release counted 117 files. Only 116 had
+  arrived, because nobody could open the last one any more. The visit after that release had noticed nothing. So a commit that starts with
+  `Fix:` makes the release before it a failed one, and by that rule the first one is.
 - **What has moved is passed over.** The alarm asked the right question by now (see "The alarm asks the list"), but one Saturday it rang again,
   and it was right. A mover that started again unpacked every finished box and read the whole packing list before each one. Near the end it
   was often killed before it got to the last records. [Four Saturdays][before] on GitHub, watched every second, took 150 to 380 seconds, and
-  the move stood still for up to 16 of them. Now a mover looks at the ID of a document before it unpacks it, and reads the list again only
-  after a box in which it had work. [Four more][after] took 190 to 290 seconds, and the move never stood still for longer than six.
+  the move stood still for up to 16 of them. (GitHub shows that run as cancelled, because the rest of it wasn't needed.) Now a mover looks
+  at the ID of a document before it unpacks it, and reads the list again only after a box in which it had work. [Four more][after] took 190
+  to 290 seconds, and the move never stood still for longer than six.
 - **The page is visited twice.** Once on GitHub's computer before it goes online, once on the live address afterwards. Only the second visit
   counts as a release, because only that one sees what visitors see. The first visit found a bug on its first day: the page left out the
   last drawing when changes came quickly.
@@ -42,9 +60,10 @@ What works, what was decided and why, and what is next. Newest decisions first.
 - **The alarm watches the result, not the servers.** It rings when records wait and none moves, whatever the reason is, and its text names
   the call that gets no answer. An alarm for every server would ring at night for things that nobody has to do anything about.
 - **The movers go on by themselves.** After an outage nobody has to start anything. The pauses grow to 15 seconds at most.
-- **Log lines name records and never quote them.** The log goes to another server, and more people can read it.
+- **Log lines name records and never quote them.** The log goes to another server, and more people can read it. Not even an error quotes one:
+  if something goes wrong that nobody has thought of, the log gets the kind of error and its place, but not its words.
 - **The old ID stays the key.** A Notes document has a universal ID of 32 hexadecimal digits, which is exactly a `uniqueidentifier`. So
-  every old link still leads to the right record, and no table has to translate.
+  links between these records still work, and no table has to translate.
 - **The packing list comes from the old server's own list, not from the export.** An export can leave a document out without a word.
   Then it is missing from both sides of a comparison that starts with the export, and nobody notices.
 - **One record is one transaction, files first.** A file is stored under the hash of its content, so storing it again changes nothing.

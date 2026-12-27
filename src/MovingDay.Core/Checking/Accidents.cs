@@ -18,7 +18,7 @@ public static partial class Accidents
 {
     public static IReadOnlyList<Accident> All { get; } =
     [
-        new("comma", "a comma is read as a point?", "RM 1,250.00 becomes RM 1.25 when the server expects numbers written the German way.",
+        new("comma", "a comma is read as a point?", "RM 1,250 becomes RM 1.25 when the server expects numbers written the German way.",
             record => Change<decimal>(record, amount => amount >= 1000 ? decimal.Round(amount / 1000, 2) : amount)),
         new("swapped", "day and month are swapped?", "The 3rd of April becomes the 4th of March when the old server wrote its dates the American way.",
             record => Change<DateOnly>(record, day => day.Day <= 12 ? new DateOnly(day.Year, day.Day, day.Month) : day)),

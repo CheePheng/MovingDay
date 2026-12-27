@@ -36,7 +36,7 @@
         Stage.Moving => $"Three movers carry at the same time. {Story.FilesStored} of {Story.Files} files are there, too. Each record moves in one piece: all of it, or nothing.",
         Stage.PowerCut => $"All three movers died in the middle of their work. {Story.Moved} records are safe{Unfinished}. The packing list knows what is still to do.",
         Stage.Questions => $"The other {Story.Moved} have moved. These aren’t clear, and the program doesn’t guess. What you decide is kept beside the old words.",
-        Stage.Checking => $"It is a second program, and it uses nothing of the first one. {PlainWords.Number(Story.FactsSeen)} facts compared so far.",
+        Stage.Checking => $"It reads all the old records again, with its own code. {PlainWords.Number(Story.FactsSeen)} facts compared so far.",
         Stage.Checked => $"{Story.Check!.Records} records, {Story.Check.Files} files and {PlainWords.Number(Story.Check.Facts)} facts are the same as on the old server.{BrokenBefore}{AfterTheCut} You don’t believe it? Damage something.",
         _ when Story.Broken == 1 && Story.Verdict is { } fact => $"{PlainWords.Label(fact.Name)}: “{fact.Old}” on the old server, “{fact.New ?? "nothing"}” in the new home. Nobody had told the checker where to look, so it has compared all {Story.Crates.Count} records again.",
         _ => $"The checker has looked at all {Story.Crates.Count} records again. The damaged ones are red: click one to see what is wrong.",

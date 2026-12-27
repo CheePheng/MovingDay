@@ -31,7 +31,7 @@ project. Status, decisions and what is next: `TASKS.md`. Keep it up to date as y
 - `src/MovingDay.Page/`: the demo.
 - `src/MovingDay.History/`: reads this repo's own history (DORA's numbers, tests before code).
 - `tests/MovingDay.Lab/`: makes the big office and breaks copies on purpose. Every other folder in `tests/` holds the tests of one project.
-- `infra/`: Terraform. `lab/` is applied on every push, `azure/` is only tested. `monitoring/`: alarms, logs and the dashboard.
+- `infra/`: Terraform. `lab/` is applied in every run on GitHub, `azure/` is only tested. `monitoring/`: alarms, logs and the dashboard.
 - `scripts/`: what the workflow runs. `lab/` is the big move, `replay.sh` the history, `proof.sh` keeps results on the branch `proof`,
   `browser/` plays the page's story. `docs/`: what to do when the alarm rings.
 

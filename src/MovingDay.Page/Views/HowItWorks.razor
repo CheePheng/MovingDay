@@ -17,8 +17,9 @@
                 <summary>For engineers</summary>
                 <p>
                     The records come as an export in DXL, the XML format of Notes. The list is a separate file. A comparison that starts with
-                    the export can’t see what the export has left out. Every Notes document has an ID of 32 hexadecimal digits, which fits
-                    a <code>uniqueidentifier</code>, so the old ID stays the key and all old links still lead somewhere.
+                    the export can’t see what the export has left out. What is in the export but not on the list, because somebody wrote it
+                    later, has to arrive, too. Every Notes document has an ID of 32 hexadecimal digits, which fits a
+                    <code>uniqueidentifier</code>. So the old ID stays the key, and links between these records still work.
                     <a href="@Code/src/MovingDay.Core/Notes">Notes/</a>
                 </p>
             </details>
@@ -32,9 +33,10 @@
             <details>
                 <summary>For engineers</summary>
                 <p>
-                    There is one table for each kind of record. A field that the converter doesn’t know isn’t dropped, it goes into a table of
-                    its own. Rich text becomes a small, safe set of HTML. The answers are data, so the same answers give the same result when
-                    the move is repeated. <a href="@Code/src/MovingDay.Core/Moving/Converter.cs">Converter.cs</a>
+                    There is one table for each kind of record. A field that the program doesn’t know goes into a table of its own, and
+                    anything else that it doesn’t know becomes a question. Only what Notes keeps for itself stays behind: the fields that
+                    begin with $, except for who may read a record and who has changed it. Rich text becomes a small, safe set of HTML. The
+                    answers are data, so the same answers give the same result when the move is repeated. <a href="@Code/src/MovingDay.Core/Moving/Converter.cs">Converter.cs</a>
                 </p>
             </details>
         </li>
@@ -50,7 +52,8 @@
                     Files go first. They are stored under the SHA-256 of their content, so storing one twice changes nothing. Then one
                     transaction saves the record, its parts and the tick on the packing list. Any number of movers can run at once. If two of
                     them have the same record, the database lets only one of them win. When nothing answers, they ask again, with longer and
-                    longer pauses. A test lets movers die at random moments, thousands of times.
+                    longer pauses. A record that the database refuses waits for a person, and the others go on. In a test, movers die at
+                    random moments, more than 2,000 times.
                     <a href="@Code/src/MovingDay.Core/Moving/Mover.cs">Mover.cs</a>, <a href="@Code/src/MovingDay.Azure/AzureHome.cs">AzureHome.cs</a>
                 </p>
             </details>
@@ -58,15 +61,17 @@
         <li>
             <h3>Don’t believe the movers</h3>
             <p>
-                At the end, the checker reads all the old records again and compares every fact with the new database. It uses nothing with
-                which the movers read or translate. Otherwise both could make the same mistake, and nobody would ever hear of it.
+                At the end, the checker reads all the old records again, with its own code, and compares every fact with the new database.
+                A fact is anything that can be wrong: a date, a name, a text, a file. An empty field counts, too, because it has to stay
+                empty. If the checker used the movers’ code, both could make the same mistake, and nobody would ever hear of it.
             </p>
             <details>
                 <summary>For engineers</summary>
                 <p>
-                    The checker reads the XML with code of its own, opens every file and calculates its hash again. A test changes every
-                    single value of 600 records, one at a time, and the checker has to notice each change. The 22 kinds of accidents from the
-                    first page happen on GitHub, too, hidden among all the records. <a href="@Code/src/MovingDay.Core/Checking">Checking/</a>
+                    Only the list and the office’s answers are read by the same code. The checker reads the XML in its own way, opens every
+                    file and calculates its hash again. A test changes every single value of 600 records, one at a time, and the checker has
+                    to notice each change. The 22 kinds of accidents from the first page happen on GitHub, too, hidden among all the records.
+                    <a href="@Code/src/MovingDay.Core/Checking">Checking/</a>
                 </p>
             </details>
         </li>
@@ -74,14 +79,14 @@
             <h3>Somebody has to hear about it</h3>
             <p>
                 A big move runs through the night. If records wait and none moves for a while, an alarm rings, and it says which part gives no
-                answer. The movers don’t need help: they go on as soon as it is back.
+                answer. The movers don’t need help: they go on by themselves when it is back.
             </p>
             <details>
                 <summary>For engineers</summary>
                 <p>
                     Prometheus counts and rings, Grafana shows, Fluent Bit collects the logs, and Elasticsearch keeps them. The alarm has tests
-                    of its own, and on every push it is tried for real: the workflow kills SQL Server and waits until the alarm rings. The log
-                    names records, but never what is in them.
+                    of its own, and each run on GitHub tries it for real: it kills SQL Server and waits until the alarm rings. The log names
+                    records, but it doesn’t show what is in them.
                     <a href="@Code/monitoring">monitoring/</a>, <a href="@Code/docs/when-the-move-stands-still.md">what to do when it rings</a>
                 </p>
             </details>
@@ -135,7 +140,7 @@
             <ul>
                 <li>The program. The same C# library runs in your browser and on GitHub.</li>
                 <li>The SQL Server on GitHub, and everything that is done to it there.</li>
-                <li>The numbers under <a href="#/results">Test results</a>. They come straight from the newest run.</li>
+                <li>The numbers under <a href="#/results">Test results</a>. They come from the newest run that passed.</li>
             </ul>
         </div>
         <div>
@@ -143,7 +148,7 @@
             <ul>
                 <li>The harbour office. A program makes up its records, in the format that the makers of Notes describe. They have never been on a real Notes server.</li>
                 <li>The new database on the first page. It is in your browser’s memory, and gone when you close the page.</li>
-                <li>Azure. The files are stored in Azurite, Microsoft’s own stand-in for Azure’s storage. A complete setup for the real Azure is written and tested, but it has never been switched on, because that costs money.</li>
+                <li>Azure. On GitHub, the files go into Azurite, Microsoft’s own stand-in for Azure’s storage. A setup for the real Azure is written, but it has only been checked without Azure. It has never been switched on, because that costs money.</li>
             </ul>
         </div>
     </div>
@@ -151,7 +156,7 @@
         <summary>For engineers: what it is built with</summary>
         <p>
             C# on .NET 10, Blazor WebAssembly, EF Core, SQL Server 2025, Azure Blob Storage (Azurite), Docker, Terraform for the servers of the
-            test and for <a href="@Code/infra/azure">the setup in Azure</a>, Prometheus, Alertmanager, Grafana, Fluent Bit, Elasticsearch,
+            test and for <a href="@Code/infra/azure">the setup in Azure</a> (never applied), Prometheus, Alertmanager, Grafana, Fluent Bit, Elasticsearch,
             GitHub Actions, CodeQL and Trivy.
         </p>
     </details>

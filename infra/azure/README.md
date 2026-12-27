@@ -3,7 +3,7 @@
 Everything that the move would need in Azure, as Terraform: a serverless SQL database, a storage account, three movers as jobs, a private
 network around them, logs, an alarm and a budget.
 
-**It has never been applied to a real account.** On every push it is validated, tested against a stand-in for Azure
+**It has never been applied to a real account.** In every run on GitHub it is validated, tested against a stand-in for Azure
 ([`tests/`](tests/rules.tftest.hcl)) and scanned for weaknesses. The move itself has run against a SQL Server and Microsoft's storage emulator,
 which [`infra/lab`](../lab) sets up. So the first `apply` will probably still find something.
 

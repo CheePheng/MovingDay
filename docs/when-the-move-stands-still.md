@@ -19,4 +19,13 @@ by themselves, with pauses of 15 seconds at most. Don't restart them, and don't 
 4. **When everything has moved, let the checker look at all of it:** `movingday check <folder> <report>`. Only when it ends with 0 has
    nothing been lost.
 
+## Other lines in the log
+
+| It says | That means |
+| --- | --- |
+| `Refused: <record>, error 2628` | SQL Server doesn't take this record, here because a text is too long for its column. The record waits, and the others go on. Somebody has to look at it |
+| `Damaged: <box>` | A part of the export can't be read to its end. What came before that has moved. Export this part again |
+| `Missing: <record>` | The old server's list names this record, but it isn't in any part of the export |
+| `Stopped by a …` | Something has gone wrong that nobody has thought of, and the program ends with 3. The log names the kind of error and its place, but not its words, because they might quote a record |
+
 A `Login failed` that doesn't go away after a minute isn't an outage: somebody has changed the password or the rights.
