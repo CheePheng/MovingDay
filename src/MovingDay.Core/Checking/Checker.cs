@@ -108,7 +108,7 @@ public static class Checker
             if (!old.Columns.ContainsKey(column)) facts.Add(new Fact(column, "(the checker doesn't know this column)", NewSide.Value(column, copy) ?? ""));
 
         for (var i = 0; i < Math.Max(old.Files.Count, stored.Files.Count); i++) facts.Add(new Fact($"File {i + 1}", old.Files.ElementAtOrDefault(i), stored.Files.ElementAtOrDefault(i) is { } file ? File(file, contents) : null));
-        facts.Add(new Fact("Readers", old.Readers, string.Join(" | ", stored.Readers.Select(NewSide.Name).Order(StringComparer.Ordinal))));
+        facts.Add(new Fact("Readers", old.Readers, string.Join(" | ", stored.Readers.Select(name => NewSide.Name(name) is { Length: > 0 } shown ? shown : "(somebody without a name)").Order(StringComparer.Ordinal))));
         facts.Add(new Fact("Links", string.Join(" | ", old.Links), string.Join(" | ", stored.Links.Select(link => link.ToString("N").ToUpperInvariant()))));
         facts.Add(new Fact("OtherFields", old.OtherFields, string.Join(" | ", stored.OtherFields.Select(field => $"{field.Name}: {field.Text}"))));
         facts.AddRange(old.Undecided);

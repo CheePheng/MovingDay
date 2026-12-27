@@ -73,7 +73,7 @@ sealed partial class OldSide
 
         Files = [.. ReadFiles()];
         Columns["Body"] = Body();
-        Readers = string.Join(" | ", document.Elements(Dxl + "item").Where(item => (string?)item.Attribute("readers") == "true").SelectMany(Values).Select(Name).Order(StringComparer.Ordinal));
+        Readers = string.Join(" | ", document.Elements(Dxl + "item").Where(item => (string?)item.Attribute("readers") == "true").SelectMany(Values).Select(Name).Where(name => name.Length > 0).Order(StringComparer.Ordinal));
         OtherFields = string.Join(" | ", Rest().Concat(people.Exists(person => person != Columns["CreatedBy"] && person != Columns["ChangedBy"]) ? [Everybody()] : []));
     }
 

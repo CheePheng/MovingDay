@@ -35,8 +35,8 @@ public sealed record NotesDocument
     /// <summary>The attached files, each with the name that people saw.</summary>
     public IReadOnlyList<NotesFile> Files { get; init; } = [];
 
-    /// <summary>Who may read the document. Nobody listed means everybody.</summary>
-    public IReadOnlyList<string> Readers => [.. Items.Where(item => item.IsReaders).SelectMany(item => item.Texts)];
+    /// <summary>Who may read the document. Nobody listed means everybody, and an empty name is nobody.</summary>
+    public IReadOnlyList<string> Readers => [.. Items.Where(item => item.IsReaders).SelectMany(item => item.Texts).Where(name => !string.IsNullOrWhiteSpace(name))];
 
     /// <summary>The text of a field, or null when the field is empty or missing.</summary>
     public string? Text(string name) => Texts(name) is [{ Length: > 0 } text, ..] ? text : null;
