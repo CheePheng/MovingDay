@@ -29,9 +29,9 @@ public class InventedOfficeTests
         Assert.Equal([Why.UnclearDate, Why.UnclearAmount, Why.TwoVersions, Why.UnreadableFile], questions.Select(question => question.Why).Order());
         Assert.Equal((5, 307), (first.Held.Count, first.Moved)); // two versions of a record wait for the same answer
 
-        var second = await new Mover(home, new Patience(), office.Answers).MoveAsync(office.Export(), workers: 1, Stop);
+        var second = await new Mover(home, new Patience()).MoveAsync(office.Answered(), workers: 1, Stop);
         Assert.Equal((5, true), (second.Moved, second.IsComplete));
-        Assert.True((await Checker.CheckAsync(office.Export(), home, Stop)).IsComplete);
+        Assert.True((await Checker.CheckAsync(office.Answered(), home, Stop)).IsComplete);
     }
 
     /// <summary>Because the office is invented, somebody knows what its records really mean, whatever notation they are in. Neither the mover nor the checker gets to see this.</summary>
@@ -40,7 +40,7 @@ public class InventedOfficeTests
     {
         var office = InventedOffice.Big(3000, seed: 5);
         var home = new MemoryHome();
-        Assert.True((await new Mover(home, new Patience(), office.Answers).MoveAsync(office.Export(), workers: 1, Stop)).IsComplete);
+        Assert.True((await new Mover(home, new Patience()).MoveAsync(office.Answered(), workers: 1, Stop)).IsComplete);
 
         var facts = 0;
         foreach (var record in office.Records)
@@ -54,7 +54,7 @@ public class InventedOfficeTests
         }
 
         Assert.InRange(facts, 15_000, 60_000);
-        Assert.True((await Checker.CheckAsync(office.Export(), home, Stop)).IsComplete);
+        Assert.True((await Checker.CheckAsync(office.Answered(), home, Stop)).IsComplete);
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public class InventedOfficeTests
     {
         var office = InventedOffice.Small();
         var home = new MemoryHome();
-        await new Mover(home, new Patience(), office.Answers).MoveAsync(office.Export(), workers: 1, Stop);
+        await new Mover(home, new Patience()).MoveAsync(office.Answered(), workers: 1, Stop);
         var stored = new List<StoredRecord>();
         await foreach (var record in home.AllAsync(Stop)) stored.Add(record);
 
@@ -100,14 +100,14 @@ public class InventedOfficeTests
     {
         var office = InventedOffice.Big(1000, seed: 3);
         var home = new MemoryHome();
-        await new Mover(home, new Patience(), office.Answers).MoveAsync(office.Export(), workers: 1, Stop);
+        await new Mover(home, new Patience()).MoveAsync(office.Answered(), workers: 1, Stop);
 
         var later = office.Later(changed: 40, added: 10);
-        var rest = await new Mover(home, new Patience(), later.Answers).MoveAsync(later.Export(), workers: 1, Stop);
+        var rest = await new Mover(home, new Patience()).MoveAsync(later.Answered(), workers: 1, Stop);
 
         Assert.Equal((50, true), (rest.Moved, rest.IsComplete));
         Assert.Equal((1010, 1010), (later.Records.Count, (await home.PackingListAsync(Stop)).Count));
-        var check = await Checker.CheckAsync(later.Export(), home, Stop);
+        var check = await Checker.CheckAsync(later.Answered(), home, Stop);
         Assert.Equal((1010, true), (check.Records, check.IsComplete));
     }
 

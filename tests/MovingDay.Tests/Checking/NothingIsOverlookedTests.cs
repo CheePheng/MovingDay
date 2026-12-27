@@ -41,7 +41,7 @@ public class NothingIsOverlookedTests
         var (asking, office) = await MovedAsync(item);
         Assert.Equal([new Question(Old.Id, field, oldText, Why.UnknownContent)], (await asking.PackingListAsync(Stop))[Old.Id].Questions);
 
-        var (home, _) = await MovedAsync(item, new Answer(Old.Id, field, "Go on without it", "Rosa", default));
+        var (home, _) = await MovedAsync(item, new Answer(Old.Id, field, oldText, "Go on without it", "Rosa", default));
         Assert.True((await Checker.CheckAsync(office, home, Stop)).IsComplete);
 
         await home.ChangeAsync((await home.FindAsync(Old.Id, Stop))! with { Decisions = [] }, Stop);

@@ -39,14 +39,13 @@ switch (args)
     case ["move", var export]:
         using (metrics.Serve(Number("METRICS_PORT", "9100")))
         {
-            var (old, answers) = Read(export);
-            var code = await commands.MoveAsync(old, answers, Number("WORKERS", "4"), stop.Token);
+            var code = await commands.MoveAsync(Read(export), Number("WORKERS", "4"), stop.Token);
             await Task.Delay(TimeSpan.FromSeconds(Number("STAY_SECONDS", "0")), stop.Token);
             return code;
         }
 
     case ["check", var export, var report]:
-        return await commands.CheckAsync(Read(export).Office, report, stop.Token);
+        return await commands.CheckAsync(Read(export), report, stop.Token);
 
     default:
         await new Patience().AskAsync(async () => { await home.PrepareAsync(stop.Token); return true; }, () => log.LogWarning("The servers don't answer yet."), stop.Token);
@@ -59,9 +58,9 @@ void LetGo(PosixSignalContext signal)
     stop.Cancel();
 }
 
-static (OldOffice Office, IReadOnlyList<Answer> Answers) Read(string export) => export.StartsWith("blob:", StringComparison.Ordinal)
+static OldOffice Read(string export) => export.StartsWith("blob:", StringComparison.Ordinal)
     ? OldContainer.Read(StorageAccount.Container(Setting("FILES"), export["blob:".Length..]))
-    : (OldFolder.Read(export), OldFolder.ReadAnswers(export));
+    : OldFolder.Read(export);
 
 static string Setting(string name, string? otherwise = null) =>
     Environment.GetEnvironmentVariable($"MOVINGDAY_{name}") ?? otherwise ?? throw new InvalidOperationException($"MOVINGDAY_{name} is not set.");

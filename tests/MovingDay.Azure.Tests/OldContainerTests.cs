@@ -16,18 +16,17 @@ public sealed class OldContainerTests
         Assert.SkipWhen(Files is null, "Needs MOVINGDAY_FILES");
         var office = InventedOffice.Small();
         var folder = Directory.CreateTempSubdirectory("movingday-").FullName;
-        OldFolder.Write(folder, office.Export(recordsInABox: 100));
-        OldFolder.WriteAnswers(folder, office.Answers);
+        OldFolder.Write(folder, office.Answered(recordsInABox: 100));
         var container = StorageAccount.Container(Files, $"test{Guid.NewGuid():N}");
         await OldContainer.UploadAsync(folder, container, Stop);
         Directory.Delete(folder, recursive: true);
 
-        var (old, answers) = OldContainer.Read(container);
+        var old = OldContainer.Read(container);
 
         Assert.Equal(office.Export().List, old.List);
         Assert.Equal(["records-01.dxl", "records-02.dxl", "records-03.dxl", "records-04.dxl"], old.Boxes.Select(box => box.Name));
-        Assert.Equal(office.Answers, answers);
-        Assert.True((await new Mover(new MemoryHome(), new Patience(), answers).MoveAsync(old, workers: 2, Stop)).IsComplete);
+        Assert.Equal(office.Answers, old.Answers);
+        Assert.True((await new Mover(new MemoryHome(), new Patience()).MoveAsync(old, workers: 2, Stop)).IsComplete);
         await container.DeleteAsync(cancellationToken: Stop);
     }
 

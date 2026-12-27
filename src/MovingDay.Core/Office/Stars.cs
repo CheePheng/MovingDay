@@ -97,7 +97,7 @@ partial class OfficeMaker
         var (bens, priyas) = (Write(first, 480m, "New bearing. It is quiet now.", At(2012, 6, 7, 16, 2), Ben), Write(second, 840m, "New bearing and a new rope. The rope is on the second invoice.", At(2012, 6, 7, 16, 4), Priya));
         records.Add(bens with { Meaning = new Dictionary<string, object?>(bens.Meaning) { ["ReplacedBy"] = second } });
         records.Add(priyas with { Document = priyas.Document with { Parent = first, IsConflict = true }, VersionOf = first });
-        Asked(first, "Version", second.ToString("N").ToUpperInvariant());
+        Asked(first, "Version", "", second.ToString("N").ToUpperInvariant());
 
         InventedRecord Write(Guid id, decimal cost, string text, DateTimeOffset saved, string by) => new Draft(dice, id, "Repair Order", At(2012, 6, 5, 9, 30), WeiMing, number, "The crane makes a noise")
             .Text("Place", "Place", "Slipway").Text("Supplier", "Supplier", "Three Gulls Electric").Money("Cost", "Cost", cost).YesNo("Urgent", "IsUrgent", false)

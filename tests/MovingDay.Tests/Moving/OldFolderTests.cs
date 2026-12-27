@@ -16,16 +16,14 @@ public sealed class OldFolderTests : IDisposable
     public async Task What_the_old_server_hands_over_fits_into_a_folder()
     {
         var office = InventedOffice.Small();
-        OldFolder.Write(folder, office.Export(recordsInABox: 100));
-        OldFolder.WriteAnswers(folder, office.Answers);
+        OldFolder.Write(folder, office.Answered(recordsInABox: 100));
 
         var old = OldFolder.Read(folder);
-        var answers = OldFolder.ReadAnswers(folder);
 
         Assert.Equal(office.Export().List, old.List);
         Assert.Equal(["records-01.dxl", "records-02.dxl", "records-03.dxl", "records-04.dxl"], old.Boxes.Select(box => box.Name));
-        Assert.Equal(office.Answers, answers);
-        Assert.True((await new Mover(new MemoryHome(), new Patience(), answers).MoveAsync(old, workers: 2, Stop)).IsComplete);
+        Assert.Equal(office.Answers, old.Answers);
+        Assert.True((await new Mover(new MemoryHome(), new Patience()).MoveAsync(old, workers: 2, Stop)).IsComplete);
     }
 
     [Fact]
@@ -33,7 +31,7 @@ public sealed class OldFolderTests : IDisposable
     {
         OldFolder.Write(folder, InventedOffice.Small().Export());
 
-        Assert.Empty(OldFolder.ReadAnswers(folder));
+        Assert.Empty(OldFolder.Read(folder).Answers);
     }
 
     [Fact]

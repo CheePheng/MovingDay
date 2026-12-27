@@ -175,7 +175,7 @@ public class MoverTests
         Assert.Equal([new Question(Id(9), "DateFrom", "31.02.2001", Why.UnclearDate)], Assert.Single(first.Held).Questions);
         Assert.Null(await home.FindAsync(Id(9), Stop));
 
-        var second = await MoveAsync(home, office, new Answer(Id(9), "DateFrom", "28.02.2001", "Rosa", DateTimeOffset.UnixEpoch));
+        var second = await MoveAsync(home, office, new Answer(Id(9), "DateFrom", "31.02.2001", "28.02.2001", "Rosa", DateTimeOffset.UnixEpoch));
 
         Assert.Equal((1, true), (second.Moved, second.IsComplete));
         Assert.Equal(new DateOnly(2001, 2, 28), (await home.FindAsync(Id(9), Stop))!.Columns["StartsOn"]);
@@ -189,7 +189,7 @@ public class MoverTests
 
         Assert.Equal([Id(9), Id(10)], (await MoveAsync(home, office)).Held.Select(line => line.Id).Order());
 
-        var result = await MoveAsync(home, office, new Answer(Id(9), "Version", Id(10).ToString("N"), "Rosa", DateTimeOffset.UnixEpoch));
+        var result = await MoveAsync(home, office, new Answer(Id(9), "Version", "", Id(10).ToString("N"), "Rosa", DateTimeOffset.UnixEpoch));
         Assert.Equal((2, true), (result.Moved, result.IsComplete));
         Assert.Equal(Id(10), (await home.FindAsync(Id(9), Stop))!.Columns["ReplacedBy"]);
     }
@@ -260,7 +260,7 @@ public class MoverTests
     }
 
     static Task<MoveResult> MoveAsync(INewHome home, OldOffice office, params Answer[] answers) =>
-        new Mover(home, new Patience((_, _) => Task.CompletedTask), answers).MoveAsync(office, workers: 1, Stop);
+        new Mover(home, new Patience((_, _) => Task.CompletedTask)).MoveAsync(office with { Answers = answers }, workers: 1, Stop);
 
     static async Task AssertAllThereAsync(MemoryHome home)
     {

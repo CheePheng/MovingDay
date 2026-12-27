@@ -134,7 +134,7 @@ public class CheckerTests
     {
         // The old server made its list. Then somebody wrote a permit, and then came the export.
         NotesDocument late = Old.Document("Permit", Of("Fee", "free of charge")) with { Id = Id(9) };
-        var (home, office) = await MovedAsync([.. Documents, late], new Answer(Id(9), "Fee", "0.00", "Rosa", default));
+        var (home, office) = await MovedAsync([.. Documents, late], new Answer(Id(9), "Fee", "free of charge", "0.00", "Rosa", default));
         var shorter = office with { List = [.. office.List.Where(line => line.Id != late.Id)] };
         Assert.True((await Checker.CheckAsync(shorter, home, Stop)).IsComplete);
 
@@ -182,7 +182,7 @@ public class CheckerTests
     public async Task What_a_person_decided_is_right_when_it_is_kept_beside_the_old_words(string field, string oldText, string answer)
     {
         var item = field == "Boat" ? Of("Boat", "Zoë", "Zoë II") : Of(field, oldText);
-        var (home, office) = await MovedAsync([Old.Document("Permit", item)], new Answer(Old.Id, field, answer, "Rosa Lindqvist/Harbour/PortOtter", DateTimeOffset.UnixEpoch));
+        var (home, office) = await MovedAsync([Old.Document("Permit", item)], new Answer(Old.Id, field, oldText, answer, "Rosa Lindqvist/Harbour/PortOtter", DateTimeOffset.UnixEpoch));
         Assert.True((await Checker.CheckAsync(office, home, Stop)).IsComplete);
 
         var stored = (await home.FindAsync(Old.Id, Stop))!;
@@ -196,7 +196,7 @@ public class CheckerTests
     public async Task Of_two_versions_the_one_that_counts_is_the_one_that_somebody_chose()
     {
         NotesDocument[] documents = [Old.Document("Letter"), Old.Document("Letter") with { Id = Old.OtherId, Parent = Old.Id, IsConflict = true }];
-        var (home, office) = await MovedAsync(documents, new Answer(Old.Id, "Version", Old.OtherId.ToString("N"), "Rosa", DateTimeOffset.UnixEpoch));
+        var (home, office) = await MovedAsync(documents, new Answer(Old.Id, "Version", "", Old.OtherId.ToString("N"), "Rosa", DateTimeOffset.UnixEpoch));
         Assert.True((await Checker.CheckAsync(office, home, Stop)).IsComplete);
 
         var stored = (await home.FindAsync(Old.Id, Stop))!;
@@ -209,7 +209,7 @@ public class CheckerTests
     {
         // Neither document says that there is another version. Only the old server's list does.
         NotesDocument[] documents = [Old.Document("Letter"), Old.Document("Letter") with { Id = Old.OtherId, Parent = Old.Id, IsConflict = true }];
-        var (home, office) = await MovedAsync(documents, new Answer(Old.Id, "Version", Old.OtherId.ToString("N"), "Rosa", DateTimeOffset.UnixEpoch));
+        var (home, office) = await MovedAsync(documents, new Answer(Old.Id, "Version", "", Old.OtherId.ToString("N"), "Rosa", DateTimeOffset.UnixEpoch));
 
         foreach (var id in new[] { Old.Id, Old.OtherId })
         {
@@ -235,7 +235,7 @@ public class CheckerTests
     public async Task A_record_that_was_cut_or_has_a_broken_file_needs_somebody_who_agreed()
     {
         var document = Old.Document("Letter") with { IsTruncated = true, Files = [new("plan.wpd", "plan.wpd", default, IsReadable: false)] };
-        var (home, office) = await MovedAsync([document], new Answer(Old.Id, "Record", "Move it", "Rosa", default), new Answer(Old.Id, "File plan.wpd", "Leave it out", "Rosa", default));
+        var (home, office) = await MovedAsync([document], new Answer(Old.Id, "Record", "", "Move it", "Rosa", default), new Answer(Old.Id, "File plan.wpd", "plan.wpd", "Leave it out", "Rosa", default));
         var result = await Checker.CheckAsync(office, home, Stop);
         Assert.True(result.IsComplete);
         Assert.Equal(0, result.Files); // because nobody can open it
@@ -261,7 +261,7 @@ public class CheckerTests
         var (asking, office) = await MovedAsync(nameOnly);
         Assert.Equal([Old.Id], (await Checker.CheckAsync(office, asking, Stop)).Held);
 
-        var (home, _) = await MovedAsync(nameOnly, new Answer(Old.Id, "File plan.wpd", "Leave it out", "Rosa", default));
+        var (home, _) = await MovedAsync(nameOnly, new Answer(Old.Id, "File plan.wpd", "plan.wpd", "Leave it out", "Rosa", default));
         Assert.True((await Checker.CheckAsync(office, home, Stop)).IsComplete);
 
         await home.ChangeAsync((await home.FindAsync(Old.Id, Stop))! with { Decisions = [] }, Stop);

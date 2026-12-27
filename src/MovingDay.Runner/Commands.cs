@@ -14,16 +14,16 @@ public sealed partial class Commands(INewHome home, RunnerMetrics metrics, ILogg
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
     /// <summary>Moves what hasn't moved yet. Records with a question are no error: they wait for an answer from the office.</summary>
-    public async Task<int> MoveAsync(OldOffice old, IReadOnlyList<Answer> answers, int workers, CancellationToken stop)
+    public async Task<int> MoveAsync(OldOffice old, int workers, CancellationToken stop)
     {
-        Starts(old.List.Count, old.Boxes.Count, answers.Count);
+        Starts(old.List.Count, old.Boxes.Count, old.Answers.Count);
         metrics.Expect(old.List.Count);
 
         // Every mover begins with another box, so that two of them rarely do the same work.
         var boxes = old.Boxes.Select(box => box with { Open = () => { Opens(box.Name); return box.Open(); } }).ToArray();
         (random ?? Random.Shared).Shuffle(boxes);
 
-        var result = await new Mover(new WatchedHome(home, metrics, log), new Patience(), answers, Tell).MoveAsync(old with { Boxes = boxes }, workers, stop).ConfigureAwait(false);
+        var result = await new Mover(new WatchedHome(home, metrics, log), new Patience(), Tell).MoveAsync(old with { Boxes = boxes }, workers, stop).ConfigureAwait(false);
         foreach (var box in result.DamagedBoxes) Damaged(box);
         foreach (var line in result.Missing) Missing(line.Id);
         Finished(result.Moved, result.Held.Count);

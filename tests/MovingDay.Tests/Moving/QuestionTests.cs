@@ -25,7 +25,7 @@ public class QuestionTests
     public void An_answer_is_used_and_kept_beside_the_old_words()
     {
         var permit = Assert.IsType<BerthPermit>(Convert(Old.Document("Permit", Of("DateFrom", "31.02.2001"), Of("Fee", "free of charge")),
-            Answer("DateFrom", "28.02.2001"), Answer("Fee", "0.00")));
+            Answer("DateFrom", "31.02.2001", "28.02.2001"), Answer("Fee", "free of charge", "0.00")));
 
         Assert.Equal((new DateOnly(2001, 2, 28), 0m), (permit.StartsOn, permit.Fee));
         Assert.Equal(
@@ -36,7 +36,7 @@ public class QuestionTests
     [Fact]
     public void To_leave_a_field_empty_is_an_answer_too()
     {
-        var permit = Assert.IsType<BerthPermit>(Convert(Old.Document("Permit", Of("DateFrom", "31.02.2001")), Answer("DateFrom", "")));
+        var permit = Assert.IsType<BerthPermit>(Convert(Old.Document("Permit", Of("DateFrom", "31.02.2001")), Answer("DateFrom", "31.02.2001", "")));
 
         Assert.Null(permit.StartsOn);
         Assert.Equal("31.02.2001", permit.Decisions.Single().OldText);
@@ -45,7 +45,7 @@ public class QuestionTests
     [Fact]
     public void An_answer_that_can_not_be_read_either_is_asked_again()
     {
-        Assert.Single(new Converter([Answer("DateFrom", "sometime in March")]).Convert(Old.Document("Permit", Of("DateFrom", "31.02.2001"))).Questions);
+        Assert.Single(new Converter([Answer("DateFrom", "31.02.2001", "sometime in March")]).Convert(Old.Document("Permit", Of("DateFrom", "31.02.2001"))).Questions);
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public class QuestionTests
         Assert.Equal([new Question(first.Id, "Version", "", Why.TwoVersions)], open.Convert(first).Questions);
         Assert.Equal([new Question(first.Id, "Version", "", Why.TwoVersions)], open.Convert(second).Questions);
 
-        var answered = new Converter([Answer("Version", second.Id.ToString("N"))], others);
+        var answered = new Converter([Answer("Version", "", second.Id.ToString("N"))], others);
         Assert.Equal((second.Id, null), (answered.Convert(first).Record!.ReplacedBy, answered.Convert(second).Record!.ReplacedBy));
         Assert.Null(answered.Convert(second).Record!.AnswerTo);
     }
@@ -69,7 +69,7 @@ public class QuestionTests
         var cut = Old.Document("Letter") with { IsTruncated = true };
 
         Assert.Equal([new Question(Old.Id, "Record", "", Why.CutInTheOldDatabase)], new Converter().Convert(cut).Questions);
-        Assert.Equal("Move what is left", Convert(cut, Answer("Record", "Move what is left")).Decisions.Single().NewText);
+        Assert.Equal("Move what is left", Convert(cut, Answer("Record", "", "Move what is left")).Decisions.Single().NewText);
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public class QuestionTests
 
         Assert.Equal([new Question(Old.Id, "File plan.wpd", "plan.wpd", Why.UnreadableFile)], new Converter().Convert(document).Questions);
 
-        var letter = Convert(document, Answer("File plan.wpd", "Leave it out"));
+        var letter = Convert(document, Answer("File plan.wpd", "plan.wpd", "Leave it out"));
         Assert.Equal(["tides.txt"], letter.Files.Select(file => file.Name));
         Assert.Equal("plan.wpd", letter.Decisions.Single().OldText);
     }
@@ -98,7 +98,7 @@ public class QuestionTests
         var document = Old.Document("Fax Cover", Of("SendTo", "Harbour Kuala Seriti"));
 
         Assert.Equal([new Question(Old.Id, "Form", "Fax Cover", Why.UnknownForm)], new Converter().Convert(document).Questions);
-        Assert.Equal("Harbour Kuala Seriti", Assert.IsType<Letter>(Convert(document, Answer("Form", "Letter"))).Recipient);
+        Assert.Equal("Harbour Kuala Seriti", Assert.IsType<Letter>(Convert(document, Answer("Form", "Fax Cover", "Letter"))).Recipient);
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public class QuestionTests
 
         Assert.Equal([new Question(Old.Id, "HappenedAt", "20120311", Why.UnclearDate)], new Converter().Convert(document).Questions);
 
-        var incident = Assert.IsType<Incident>(Convert(document, Answer("HappenedAt", "20120311T220000,00+08")));
+        var incident = Assert.IsType<Incident>(Convert(document, Answer("HappenedAt", "20120311", "20120311T220000,00+08")));
         Assert.Equal(new DateTimeOffset(2012, 3, 11, 22, 0, 0, TimeSpan.FromHours(8)), incident.HappenedAt);
     }
 
@@ -145,7 +145,7 @@ public class QuestionTests
             Files = [new("plan.wpd", "plan.wpd", default, IsReadable: false), new("tides.txt", "tides.txt", "high"u8.ToArray())],
         };
 
-        Assert.Equal("<p>plan.wpd and <a href=\"file:1\">tides.txt</a></p>", Convert(document, Answer("File plan.wpd", "Leave it out")).Body);
+        Assert.Equal("<p>plan.wpd and <a href=\"file:1\">tides.txt</a></p>", Convert(document, Answer("File plan.wpd", "plan.wpd", "Leave it out")).Body);
     }
 
     [Fact]
@@ -154,10 +154,10 @@ public class QuestionTests
         // Without one, the answer would mean another moment on every computer.
         var document = Old.Document("Incident Report", Of("HappenedAt", Old.Day(2012, 3, 11)));
 
-        Assert.Single(new Converter([Answer("HappenedAt", "2012-03-11T22:00")]).Convert(document).Questions);
+        Assert.Single(new Converter([Answer("HappenedAt", "20120311", "2012-03-11T22:00")]).Convert(document).Questions);
         Assert.Equal(
             new DateTimeOffset(2012, 3, 11, 22, 0, 0, TimeSpan.FromHours(8)),
-            Assert.IsType<Incident>(Convert(document, Answer("HappenedAt", "2012-03-11T22:00+08:00"))).HappenedAt);
+            Assert.IsType<Incident>(Convert(document, Answer("HappenedAt", "20120311", "2012-03-11T22:00+08:00"))).HappenedAt);
     }
 
     static (NotesDocument First, NotesDocument Second) TwoVersions()
@@ -173,5 +173,5 @@ public class QuestionTests
         return conversion.Record!;
     }
 
-    static Answer Answer(string field, string text) => new(Old.Id, field, text, Rosa, Today);
+    static Answer Answer(string field, string oldText, string text) => new(Old.Id, field, oldText, text, Rosa, Today);
 }

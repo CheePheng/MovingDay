@@ -265,13 +265,13 @@ sealed partial class OfficeMaker
         text.P("See ", Link(id, title), ".");
     }
 
-    void Asked(Draft draft, string field, string answer) => Asked(draft.Id, field, answer);
+    void Asked(Draft draft, string field, string answer) => Asked(draft.Id, field, draft.Shown(field), answer);
 
-    void Asked(Guid record, string field, string answer) => answers.Add(new Answer(record, field, answer, Rosa, Decided));
+    void Asked(Guid record, string field, string oldText, string answer) => answers.Add(new Answer(record, field, oldText, answer, Rosa, Decided));
 
     InventedRecord Cut(InventedRecord record)
     {
-        Asked(record.Document.Id, "Record", "Move it as it is");
+        Asked(record.Document.Id, "Record", "", "Move it as it is");
         return record with { Document = record.Document with { IsTruncated = true } };
     }
 
@@ -280,7 +280,7 @@ sealed partial class OfficeMaker
     {
         var other = dice.Id();
         var otherCounts = dice.Chance(50);
-        Asked(record.Document.Id, "Version", (otherCounts ? other : record.Document.Id).ToString("N").ToUpperInvariant());
+        Asked(record.Document.Id, "Version", "", (otherCounts ? other : record.Document.Id).ToString("N").ToUpperInvariant());
         records[^1] = record with { Meaning = new Dictionary<string, object?>(record.Meaning) { ["ReplacedBy"] = otherCounts ? other : null } };
         records.Add(new InventedRecord(
             record.Document with { Id = other, Parent = record.Document.Id, IsConflict = true },

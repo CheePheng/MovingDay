@@ -15,9 +15,9 @@ public class EveryValueTests
     public async Task The_checker_notices_every_single_change()
     {
         var office = InventedOffice.Big(600, seed: 11);
-        var old = office.Export();
+        var old = office.Answered();
         var home = new MemoryHome();
-        await new Mover(home, new Patience(), office.Answers).MoveAsync(old, workers: 1, Stop);
+        await new Mover(home, new Patience()).MoveAsync(old, workers: 1, Stop);
         var inTwoVersions = Checker.InTwoVersions(old.List);
 
         var tried = 0;

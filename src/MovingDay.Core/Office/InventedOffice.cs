@@ -39,6 +39,9 @@ public sealed class InventedOffice
         [.. Records.Select(record => new ListedRecord(record.Document.Id, record.Document.Version, record.Document.Form, record.Document.Files.Count, record.VersionOf))],
         [.. Records.Chunk(recordsInABox).Select((records, i) => new Box($"records-{i + 1:00}.dxl", () => Pack(records)))]);
 
+    /// <summary>The same, after Rosa has decided everything.</summary>
+    public OldOffice Answered(int recordsInABox = 2000) => Export(recordsInABox) with { Answers = Answers };
+
     /// <summary>The same office a few days later. It kept working while the first records moved.</summary>
     public InventedOffice Later(int changed, int added) => OfficeMaker.Later(this, seed, changed, added);
 

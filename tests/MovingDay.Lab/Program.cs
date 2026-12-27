@@ -13,8 +13,7 @@ switch (args)
         var saturday = InventedOffice.Big(Number(records), Number(seed));
         var sunday = saturday.Later(changed: Number(records) / 10, added: Number(records) / 40);
         OldFolder.Write(Path.Combine(folder, "saturday"), saturday.Export());
-        OldFolder.Write(Path.Combine(folder, "sunday"), sunday.Export());
-        OldFolder.WriteAnswers(Path.Combine(folder, "sunday"), sunday.Answers);
+        OldFolder.Write(Path.Combine(folder, "sunday"), sunday.Answered());
         Console.WriteLine($"Saturday: {saturday.Records.Count} records. Sunday: {sunday.Records.Count} records, {sunday.Answers.Count} answers.");
         return 0;
 

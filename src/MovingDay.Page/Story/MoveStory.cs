@@ -71,7 +71,7 @@ public sealed class MoveStory
     readonly Dictionary<Guid, Crate> crates;
     readonly Lazy<Dictionary<Guid, NotesDocument>> documents;
     readonly Lazy<Dictionary<Guid, XElement>> exported;
-    readonly Dictionary<(Guid, string), Answer> answers = [];
+    readonly Dictionary<Question, Answer> answers = [];
     readonly HashSet<Guid> halfway = [];
     readonly List<(Guid Record, string Fact)> accidents = [];
     Action pull = () => { };
@@ -144,7 +144,7 @@ public sealed class MoveStory
         MoveResult result;
         try
         {
-            result = await new Mover(new SlowHome(home, stop => pause(Pace.Move, stop)), new Patience(), answers.Values, Hear).MoveAsync(old, Movers, plug.Token);
+            result = await new Mover(new SlowHome(home, stop => pause(Pace.Move, stop)), new Patience(), Hear).MoveAsync(Answered, Movers, plug.Token);
         }
         catch (OperationCanceledException)
         {
@@ -167,13 +167,13 @@ public sealed class MoveStory
 
     public IReadOnlyList<Choice> ChoicesFor(Question question) => PlainWords.Choices(question, documents.Value);
 
-    public bool HasAnswer(Question question) => answers.ContainsKey((question.Record, question.Field));
+    public bool HasAnswer(Question question) => answers.ContainsKey(question);
 
-    public bool HasAnswer(Question question, Choice choice) => answers.TryGetValue((question.Record, question.Field), out var answer) && answer.Text == choice.Text;
+    public bool HasAnswer(Question question, Choice choice) => answers.TryGetValue(question, out var answer) && answer.Text == choice.Text;
 
     public void Answer(Question question, Choice choice)
     {
-        answers[(question.Record, question.Field)] = new Answer(question.Record, question.Field, choice.Text, "You", DateTimeOffset.Now);
+        answers[question] = new Answer(question.Record, question.Field, question.OldText, choice.Text, "You", DateTimeOffset.Now);
         Changed?.Invoke();
     }
 
@@ -231,12 +231,15 @@ public sealed class MoveStory
         if (Opened is { } open) Open(open.Id);
     }
 
+    /// <summary>The old office, with everything that the visitor has decided so far.</summary>
+    OldOffice Answered => old with { Answers = [.. answers.Values] };
+
     async Task CheckAsync(Stage next)
     {
         foreach (var crate in Crates.Where(crate => crate.IsThere)) crate.State = CrateState.Moved;
         (Check, FactsSeen, Found, Verdict) = (null, 0, 0, null);
         Enter(Stage.Checking);
-        var result = await Checker.CheckAsync(old, home, default, async record =>
+        var result = await Checker.CheckAsync(Answered, home, default, async record =>
         {
             crates[record.Id].State = record.Differences.Any() ? CrateState.Damaged : CrateState.Checked;
             FactsSeen += record.Facts.Count;

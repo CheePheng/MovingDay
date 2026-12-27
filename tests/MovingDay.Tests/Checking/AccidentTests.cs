@@ -18,7 +18,7 @@ public class AccidentTests
         Old.Document("Permit", Of("DocNo", "P-9"), Of("Subject", "Waiting for a berth"), Of("BoatLength", 5m)) with { Id = Id(9) },
     ];
 
-    static readonly Answer Agreed = new(Id(8), "Cost", "450.00", "Rosa Lindqvist/Harbour/PortOtter", DateTimeOffset.UnixEpoch);
+    static readonly Answer Agreed = new(Id(8), "Cost", "as agreed", "450.00", "Rosa Lindqvist/Harbour/PortOtter", DateTimeOffset.UnixEpoch);
 
     public static TheoryData<string> Names => [.. Accidents.All.Select(accident => accident.Name)];
 
@@ -44,7 +44,7 @@ public class AccidentTests
 
             foreach (var extra in result.Extra) await home.RemoveAsync(extra, Stop);
             await home.MoveAgainAsync([.. result.Missing, .. result.Different.Select(record => record.Id)], Stop);
-            await new Mover(home, new Patience(), [Agreed]).MoveAsync(office, workers: 1, Stop);
+            await new Mover(home, new Patience()).MoveAsync(office, workers: 1, Stop);
             Assert.True((await Checker.CheckAsync(office, home, Stop)).IsComplete);
         }
 

@@ -19,8 +19,9 @@ public enum Why
 /// <param name="OldText">What the old document says.</param>
 public sealed record Question(Guid Record, string Field, string OldText, Why Why);
 
+/// <param name="OldText">The words in the old record that the answer is about.</param>
 /// <param name="Text">
 /// The right value, or nothing to leave the field empty. For two versions: the ID of the one that counts. For an unknown form: the
 /// name of a known one. For everything else, any text means “go on without it”.
 /// </param>
-public sealed record Answer(Guid Record, string Field, string Text, string By, DateTimeOffset At);
+public sealed record Answer(Guid Record, string Field, string OldText, string Text, string By, DateTimeOffset At);

@@ -43,6 +43,9 @@ sealed class Draft
 
     public Guid? Parent { get; private set; }
 
+    /// <summary>What stands in a field, or the name of a file.</summary>
+    public string Shown(string field) => items.Find(item => item.Name == field)?.Shown ?? files.Find(file => field == $"File {file.StoredAs}")!.Name;
+
     public Draft Text(string item, string column, string? value)
     {
         items.Add(NotesItem.Of(item, value ?? ""));

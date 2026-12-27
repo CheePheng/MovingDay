@@ -26,7 +26,7 @@ public sealed class AzureHomeTests : HomeContract, IAsyncDisposable
     public async Task A_whole_office_moves_in_and_the_checker_finds_every_accident()
     {
         var (home, office) = await MovedAsync(InventedOffice.Big(600, seed: 11));
-        var check = await Checker.CheckAsync(office.Export(), home, Stop);
+        var check = await Checker.CheckAsync(office.Answered(), home, Stop);
         Assert.Equal((600, true), (check.Records, check.IsComplete));
 
         var vandal = new AzureVandal(home);
@@ -37,13 +37,13 @@ public sealed class AzureHomeTests : HomeContract, IAsyncDisposable
             var (victim, damage) = victims.Select(record => (Record: record, Damage: accident.On(record))).First(pair => pair.Damage is not null);
             await damage!.DoAsync(home, vandal, Stop);
 
-            check = await Checker.CheckAsync(office.Export(), home, Stop);
+            check = await Checker.CheckAsync(office.Answered(), home, Stop);
             Assert.False(check.IsComplete, accident.Name);
 
             foreach (var extra in check.Extra) await vandal.RemoveAsync(extra, Stop);
             await home.MoveAgainAsync([.. check.Missing, .. check.Different.Select(record => record.Id)], Stop);
-            await new Mover(home, new Patience(), office.Answers).MoveAsync(office.Export(), workers: 4, Stop);
-            Assert.True((await Checker.CheckAsync(office.Export(), home, Stop)).IsComplete, accident.Name);
+            await new Mover(home, new Patience()).MoveAsync(office.Answered(), workers: 4, Stop);
+            Assert.True((await Checker.CheckAsync(office.Answered(), home, Stop)).IsComplete, accident.Name);
         }
     }
 
@@ -58,14 +58,14 @@ public sealed class AzureHomeTests : HomeContract, IAsyncDisposable
         foreach (var column in columns)
         {
             var undo = await vandal.SpoilAsync(column, Stop);
-            var check = await Checker.CheckAsync(office.Export(), home, Stop);
+            var check = await Checker.CheckAsync(office.Answered(), home, Stop);
             if (check.IsComplete) unnoticed.Add($"{column}");
             await undo(Stop);
         }
 
         Assert.Empty(unnoticed);
         Assert.InRange(columns.Count, 45, 80);
-        Assert.True((await Checker.CheckAsync(office.Export(), home, Stop)).IsComplete);
+        Assert.True((await Checker.CheckAsync(office.Answered(), home, Stop)).IsComplete);
     }
 
     /// <summary>In Notes, a field of the record said who may read it. Here the database itself knows, whatever program asks.</summary>
@@ -133,7 +133,7 @@ public sealed class AzureHomeTests : HomeContract, IAsyncDisposable
     async Task<(AzureHome, InventedOffice)> MovedAsync(InventedOffice office)
     {
         var home = await servers.NewHomeAsync();
-        var result = await new Mover(home, new Patience(), office.Answers).MoveAsync(office.Export(), workers: 4, Stop);
+        var result = await new Mover(home, new Patience()).MoveAsync(office.Answered(), workers: 4, Stop);
         Assert.True(result.IsComplete);
         return (home, office);
     }

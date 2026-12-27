@@ -30,9 +30,12 @@ static class SmallOffice
     {
         var office = new OldOffice(
             [.. documents.Select(document => new ListedRecord(document.Id, document.Version, document.Form, document.Files.Count, document.IsConflict ? document.Parent : null))],
-            [new Box("box", () => new MemoryStream(export))]);
+            [new Box("box", () => new MemoryStream(export))])
+        {
+            Answers = answers,
+        };
         var home = new MemoryHome();
-        await new Mover(home, new Patience(), answers).MoveAsync(office, workers: 1, TestContext.Current.CancellationToken);
+        await new Mover(home, new Patience()).MoveAsync(office, workers: 1, TestContext.Current.CancellationToken);
         return (home, office);
     }
 

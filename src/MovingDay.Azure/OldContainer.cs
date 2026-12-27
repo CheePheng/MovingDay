@@ -24,11 +24,6 @@ public static class OldContainer
         foreach (var file in Directory.GetFiles(folder)) await container.GetBlobClient(Path.GetFileName(file)).UploadAsync(file, overwrite: true, stop).ConfigureAwait(false);
     }
 
-    public static (OldOffice Office, IReadOnlyList<Answer> Answers) Read(BlobContainerClient container)
-    {
-        var names = container.GetBlobs().Select(file => file.Name).ToList();
-        return (OldFolder.Read(names, Open), OldFolder.ReadAnswers(names, Open));
-
-        Stream Open(string name) => container.GetBlobClient(name).OpenRead();
-    }
+    public static OldOffice Read(BlobContainerClient container) =>
+        OldFolder.Read([.. container.GetBlobs().Select(file => file.Name)], name => container.GetBlobClient(name).OpenRead());
 }

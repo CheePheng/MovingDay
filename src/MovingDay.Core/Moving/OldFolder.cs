@@ -21,35 +21,31 @@ public static partial class OldFolder
             using var file = File.Create(Path.Combine(folder, box.Name));
             export.CopyTo(file);
         }
+
+        if (office.Answers.Count == 0) return;
+        using var answers = File.Create(Path.Combine(folder, Answers));
+        JsonSerializer.Serialize(answers, [.. office.Answers], AnswersJson.Default.AnswerArray);
     }
 
-    public static OldOffice Read(string folder) => Read(Names(folder), name => File.OpenRead(Path.Combine(folder, name)));
+    public static OldOffice Read(string folder) => Read([.. Directory.GetFiles(folder).Select(file => Path.GetFileName(file))], name => File.OpenRead(Path.Combine(folder, name)));
 
     /// <summary>Reads the files from anywhere else.</summary>
-    public static OldOffice Read(IEnumerable<string> names, Func<string, Stream> open)
+    public static OldOffice Read(IReadOnlyList<string> names, Func<string, Stream> open)
     {
         using var list = new StreamReader(open(List));
         return new OldOffice(
             OldList.Read(list),
-            [.. names.Where(name => name.EndsWith(BoxesEndWith, StringComparison.Ordinal)).Order(StringComparer.Ordinal).Select(name => new Box(name, () => open(name)))]);
+            [.. names.Where(name => name.EndsWith(BoxesEndWith, StringComparison.Ordinal)).Order(StringComparer.Ordinal).Select(name => new Box(name, () => open(name)))])
+        {
+            Answers = names.Contains(Answers) ? ReadAnswers(open) : [],
+        };
     }
 
-    public static void WriteAnswers(string folder, IEnumerable<Answer> answers)
+    static Answer[] ReadAnswers(Func<string, Stream> open)
     {
-        using var file = File.Create(Path.Combine(folder, Answers));
-        JsonSerializer.Serialize(file, [.. answers], AnswersJson.Default.AnswerArray);
-    }
-
-    public static IReadOnlyList<Answer> ReadAnswers(string folder) => ReadAnswers(Names(folder), name => File.OpenRead(Path.Combine(folder, name)));
-
-    public static IReadOnlyList<Answer> ReadAnswers(IEnumerable<string> names, Func<string, Stream> open)
-    {
-        if (!names.Contains(Answers)) return [];
         using var file = open(Answers);
         return JsonSerializer.Deserialize(file, AnswersJson.Default.AnswerArray) ?? [];
     }
-
-    static IEnumerable<string> Names(string folder) => Directory.GetFiles(folder).Select(file => Path.GetFileName(file));
 
     [JsonSerializable(typeof(Answer[]))]
     [JsonSourceGenerationOptions(WriteIndented = true)]

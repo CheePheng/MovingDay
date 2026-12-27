@@ -31,9 +31,8 @@ public sealed record MoveResult(int Moved, IReadOnlyList<PackingLine> Held, IRea
 /// Moves the records of the old office into the new home. It may be killed at any moment, and any number of movers may run at the same
 /// time: the packing list knows what is done, and a record is ticked off in the same transaction that saves it.
 /// </summary>
-public sealed class Mover(INewHome home, Patience patience, IEnumerable<Answer>? answers = null, Action<MoverNews>? tell = null)
+public sealed class Mover(INewHome home, Patience patience, Action<MoverNews>? tell = null)
 {
-    readonly Answer[] answers = [.. answers ?? []];
     int moved;
 
     public async Task<MoveResult> MoveAsync(OldOffice old, int workers, CancellationToken stop)
@@ -43,7 +42,7 @@ public sealed class Mover(INewHome home, Patience patience, IEnumerable<Answer>?
 
         var listed = old.List.Select(line => line.Id).ToHashSet();
         var otherVersions = old.List.Where(line => line.VersionOf is { } record && listed.Contains(record)).DistinctBy(line => line.Id).ToDictionary(line => line.Id, line => line.VersionOf!.Value);
-        var converter = new Converter(answers, otherVersions);
+        var converter = new Converter(old.Answers, otherVersions);
 
         var damaged = new List<string>();
         var hadWork = false;
