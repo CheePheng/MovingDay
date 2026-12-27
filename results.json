@@ -1,10 +1,10 @@
 {
-  "at": "2026-12-27T10:48:10.319Z",
-  "commit": "a6ee1d5e4479d9e85221078cffcb9670f6aad4d1",
-  "run": "https://github.com/CheePheng/MovingDay/actions/runs/52095928522",
+  "at": "2026-12-27T11:03:52.232Z",
+  "commit": "fa06ee6453738b4db1a00596b3827bbb27415f34",
+  "run": "https://github.com/CheePheng/MovingDay/actions/runs/52097806876",
   "saturday": {
-    "kills": 112,
-    "seconds": 345.65,
+    "kills": 95,
+    "seconds": 284.754,
     "check": {
       "complete": false,
       "records": 39548,
@@ -15,31 +15,31 @@
       "extra": 0,
       "held": 452,
       "notCompared": 0,
-      "seconds": 17.9
+      "seconds": 17.4
     }
   },
   "interrupted": {
-    "records": 71,
+    "records": 49,
     "example": {
-      "record": "a9d6d897-b24e-a830-eb4e-134082f47905",
+      "record": "77457b81-7f69-3e99-bb77-ac9128459155",
       "steps": [
         {
-          "at": 1798368032902,
-          "who": "mover-1",
+          "at": 1798369205046,
+          "who": "mover-3",
           "what": "stores its file"
         },
         {
-          "at": 1798368033127,
-          "who": "mover-1",
+          "at": 1798369205230,
+          "who": "mover-3",
           "what": "is killed"
         },
         {
-          "at": 1798368033811,
+          "at": 1798369205944,
           "who": "mover-2",
           "what": "stores the file again"
         },
         {
-          "at": 1798368034276,
+          "at": 1798369206329,
           "who": "mover-2",
           "what": "saves the record and ticks it off"
         }
@@ -47,42 +47,42 @@
     }
   },
   "sunday": {
-    "alarmAfter": 20.9,
-    "offFor": 32.4,
-    "movesAgainAfter": 5.8,
+    "alarmAfter": 21.7,
+    "offFor": 33.3,
+    "movesAgainAfter": 5.5,
     "timeline": [
       {
-        "at": 1798368318904,
+        "at": 1798369273441,
         "what": "Three movers start"
       },
       {
-        "at": 1798368330116,
+        "at": 1798369284332,
         "what": "The database loses its power"
       },
       {
-        "at": 1798368334718,
+        "at": 1798369289481,
         "what": "The first mover notices that it gets no answer"
       },
       {
-        "at": 1798368350995,
+        "at": 1798369305989,
         "what": "The alarm rings",
-        "says": "No record has moved for 20 seconds, and 4630 still wait.",
+        "says": "No record has moved for 20 seconds, and 4758 still wait.",
         "cause": "The new home doesn't answer to: save"
       },
       {
-        "at": 1798368362514,
+        "at": 1798369317652,
         "what": "The database has power again"
       },
       {
-        "at": 1798368368363,
+        "at": 1798369323200,
         "what": "The first record moves again, by itself"
       },
       {
-        "at": 1798368370999,
+        "at": 1798369330993,
         "what": "The alarm is over"
       },
       {
-        "at": 1798368398459,
+        "at": 1798369348033,
         "what": "Everything has moved"
       }
     ],
@@ -96,7 +96,7 @@
       "extra": 0,
       "held": 0,
       "notCompared": 0,
-      "seconds": 18.2
+      "seconds": 17.4
     }
   },
   "accidents": {
@@ -117,9 +117,9 @@
     "extra": 0,
     "held": 0,
     "notCompared": 0,
-    "seconds": 18.5
+    "seconds": 16.8
   },
-  "tests": 397,
+  "tests": 398,
   "history": {
     "replay": {
       "behaviours": 49,
@@ -127,16 +127,16 @@
       "notProven": []
     },
     "dora": {
-      "deployments": 1,
-      "changes": 0,
-      "leadTimeMinutes": null,
-      "minutesBetweenDeployments": null,
-      "recoveryMinutes": null,
-      "failed": 0,
-      "changeFailRate": 0,
-      "reworkRate": 0
+      "deployments": 2,
+      "changes": 39,
+      "leadTimeMinutes": 72.76666666666667,
+      "minutesBetweenDeployments": 98.83333333333333,
+      "recoveryMinutes": 98.83333333333333,
+      "failed": 1,
+      "changeFailRate": 0.5,
+      "reworkRate": 0.5
     },
     "since": "2026-12-27T09:11:55Z",
-    "until": "2026-12-27T09:11:55Z"
+    "until": "2026-12-27T10:50:45Z"
   }
 }
