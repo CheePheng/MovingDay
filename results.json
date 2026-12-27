@@ -1,0 +1,142 @@
+{
+  "at": "2026-12-27T09:09:08.208Z",
+  "commit": "8c413a2ec0079b24d947c65c257088d1f9b43392",
+  "run": "https://github.com/CheePheng/MovingDay/actions/runs/52084841875",
+  "saturday": {
+    "kills": 82,
+    "seconds": 250.331,
+    "check": {
+      "complete": false,
+      "records": 39548,
+      "files": 13703,
+      "facts": 773568,
+      "different": 0,
+      "missing": 0,
+      "extra": 0,
+      "held": 452,
+      "notCompared": 0,
+      "seconds": 13.7
+    }
+  },
+  "interrupted": {
+    "records": 33,
+    "example": {
+      "record": "96141836-1589-8048-bb4c-a4413e615f3a",
+      "steps": [
+        {
+          "at": 1798362218517,
+          "who": "mover-3",
+          "what": "stores its file"
+        },
+        {
+          "at": 1798362218708,
+          "who": "mover-3",
+          "what": "is killed"
+        },
+        {
+          "at": 1798362219435,
+          "who": "mover-2",
+          "what": "stores the file again"
+        },
+        {
+          "at": 1798362219640,
+          "who": "mover-2",
+          "what": "saves the record and ticks it off"
+        }
+      ]
+    }
+  },
+  "sunday": {
+    "alarmAfter": 29.1,
+    "offFor": 40,
+    "movesAgainAfter": 5.1,
+    "timeline": [
+      {
+        "at": 1798362393497,
+        "what": "Three movers start"
+      },
+      {
+        "at": 1798362401898,
+        "what": "The database loses its power"
+      },
+      {
+        "at": 1798362406470,
+        "what": "The first mover notices that it gets no answer"
+      },
+      {
+        "at": 1798362430990,
+        "what": "The alarm rings",
+        "says": "No record has moved for 20 seconds, and 4784 still wait.",
+        "cause": "The new home doesn't answer to: save"
+      },
+      {
+        "at": 1798362441915,
+        "what": "The database has power again"
+      },
+      {
+        "at": 1798362447003,
+        "what": "The first record moves again, by itself"
+      },
+      {
+        "at": 1798362450994,
+        "what": "The alarm is over"
+      },
+      {
+        "at": 1798362472518,
+        "what": "Everything has moved"
+      }
+    ],
+    "check": {
+      "complete": true,
+      "records": 41000,
+      "files": 14245,
+      "facts": 802457,
+      "different": 0,
+      "missing": 0,
+      "extra": 0,
+      "held": 0,
+      "notCompared": 0,
+      "seconds": 14.4
+    }
+  },
+  "accidents": {
+    "records": 41000,
+    "kinds": 22,
+    "broken": 440,
+    "found": 440,
+    "falseAlarms": 0,
+    "missed": []
+  },
+  "repaired": {
+    "complete": true,
+    "records": 41000,
+    "files": 14245,
+    "facts": 802457,
+    "different": 0,
+    "missing": 0,
+    "extra": 0,
+    "held": 0,
+    "notCompared": 0,
+    "seconds": 13.2
+  },
+  "tests": 359,
+  "history": {
+    "replay": {
+      "behaviours": 35,
+      "proven": 35,
+      "notProven": []
+    },
+    "dora": {
+      "deployments": 0,
+      "changes": 0,
+      "leadTimeMinutes": null,
+      "minutesBetweenDeployments": null,
+      "recoveryMinutes": null,
+      "failed": 0,
+      "changeFailRate": 0,
+      "reworkRate": 0
+    },
+    "since": null,
+    "until": null
+  }
+}
