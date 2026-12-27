@@ -40,6 +40,12 @@ variable "on_call" {
   type        = string
 }
 
+variable "alarm" {
+  description = "Whether there is an alarm yet. Azure takes one that looks into the logs every minute only when there are logs. So it comes with the second apply, after the job prepare has run."
+  type        = bool
+  default     = false
+}
+
 variable "budget" {
   description = "What a month may cost, in the currency of the account. It is only a warning: Azure doesn't switch anything off."
   type        = number

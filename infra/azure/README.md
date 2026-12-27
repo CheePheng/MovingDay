@@ -24,4 +24,8 @@ terraform test
 
    They need this right because they make the tables. After the move, take it away again.
 3. Put the export of the old server into the container `export`: `list.csv`, `*.dxl`, and later `answers.json`.
-4. Start the jobs one after the other: `prepare`, `move`, `check`. When `check` ends well, nothing has been lost.
+4. Start the job `prepare`. It makes the tables, and the first logs.
+5. `terraform apply` again, now with `alarm = true`. Azure takes an alarm that looks into the logs every minute
+   [only when there are logs](https://learn.microsoft.com/en-us/azure/azure-monitor/alerts/alerts-create-log-alert-rule). Until then, every
+   `apply` warns that there is no alarm.
+6. Start the job `move`, and after it `check`. When `check` ends well, nothing has been lost.

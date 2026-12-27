@@ -49,6 +49,7 @@ switch (args)
 
     default:
         await new Patience().AskAsync(async () => { await home.PrepareAsync(stop.Token); return true; }, () => log.LogWarning("The servers don't answer yet."), stop.Token);
+        log.LogInformation("Prepared: the tables and the container for the files are there"); // Azure needs a first line in the log before it takes an alarm
         return 0;
 }
 

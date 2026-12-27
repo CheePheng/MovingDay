@@ -20,6 +20,7 @@ resource "azurerm_monitor_action_group" "on_call" {
 # The same question as in the lab: does the move go on? It is slower here, and it doesn't hear it when all movers are gone. That shows in
 # the state of the job.
 resource "azurerm_monitor_scheduled_query_rules_alert_v2" "move_stands_still" {
+  count                = var.alarm ? 1 : 0
   name                 = "alert-${var.name}-move-stands-still"
   resource_group_name  = azurerm_resource_group.main.name
   location             = azurerm_resource_group.main.location
@@ -45,6 +46,14 @@ resource "azurerm_monitor_scheduled_query_rules_alert_v2" "move_stands_still" {
 
   action {
     action_groups = [azurerm_monitor_action_group.on_call.id]
+  }
+}
+
+# So that nobody forgets the second apply.
+check "somebody_hears_when_the_move_stands_still" {
+  assert {
+    condition     = var.alarm
+    error_message = "There is no alarm yet. When the job prepare has run, apply again with alarm = true, and only then start the job move."
   }
 }
 

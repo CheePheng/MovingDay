@@ -12,6 +12,7 @@ variables {
   image           = "ghcr.io/cheepheng/movingday@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
   database_admins = { name = "Harbour office IT", object_id = "11111111-2222-3333-4444-555555555555" }
   on_call         = "on-call@example.com"
+  alarm           = true
 }
 
 run "nothing_can_be_reached_from_the_internet" {
@@ -94,9 +95,24 @@ run "somebody_hears_about_costs_and_trouble" {
     error_message = "Somebody has to hear about the costs when half of the money is gone, not when all of it is."
   }
   assert {
-    condition     = azurerm_monitor_scheduled_query_rules_alert_v2.move_stands_still.enabled && length(azurerm_monitor_action_group.on_call.email_receiver) == 1
+    condition     = azurerm_monitor_scheduled_query_rules_alert_v2.move_stands_still[0].enabled && length(azurerm_monitor_action_group.on_call.email_receiver) == 1
     error_message = "Nobody hears when the move stands still."
   }
+}
+
+run "the_first_apply_leaves_out_the_alarm_and_says_so" {
+  command = plan
+
+  variables {
+    alarm = false
+  }
+
+  assert {
+    condition     = length(azurerm_monitor_scheduled_query_rules_alert_v2.move_stands_still) == 0
+    error_message = "Azure doesn't take this alarm before there are logs, so the first apply would fail."
+  }
+
+  expect_failures = [check.somebody_hears_when_the_move_stands_still]
 }
 
 run "several_movers_work_at_the_same_time" {
