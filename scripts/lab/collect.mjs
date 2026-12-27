@@ -66,7 +66,8 @@ const example = nearest && {
 const sunday = event('Sunday begins');
 const off = event('The database loses its power');
 const on = event('The database has power again');
-const moved = steps.filter(line => line.State.Step === 'moved');
+const over = event('Sunday is over'); // what moves after that has had an accident first
+const moved = steps.filter(line => line.State.Step === 'moved' && line.at < over.at);
 const rings = next(alarms.filter(alarm => alarm.status === 'firing'), off);
 const quiet = next(alarms.filter(alarm => alarm.status === 'resolved'), rings);
 const timeline = [
