@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Sockets;
 using MovingDay.Checking;
 using MovingDay.Homes;
 using MovingDay.Moving;
@@ -101,6 +103,31 @@ public sealed class AzureHomeTests : HomeContract, IAsyncDisposable
         await Assert.ThrowsAsync<NotReachableException>(() => nowhere.PackingListAsync(Stop));
         await Assert.ThrowsAsync<NotReachableException>(() => nowhere.StoreAsync("aa", "x"u8.ToArray(), Stop));
         await Assert.ThrowsAsync<NotReachableException>(() => nowhere.FileAsync("aa", Stop));
+    }
+
+    [Fact]
+    public async Task When_it_is_asked_again_it_really_tries_again()
+    {
+        // A server that hangs up on everybody, and counts how often somebody has called.
+        using var server = new TcpListener(IPAddress.Loopback, 0);
+        server.Start();
+        var calls = 0;
+        _ = Task.Run(async () =>
+        {
+            while (true)
+            {
+                using var caller = await server.AcceptTcpClientAsync(Stop);
+                Interlocked.Increment(ref calls);
+            }
+        }, Stop);
+        var home = new AzureHome(new AzureAddress($"Server={server.LocalEndpoint.ToString()!.Replace(':', ',')};User Id=sa;Password=x;Connect Timeout=1;TrustServerCertificate=true", "UseDevelopmentStorage=true", "none"));
+
+        await Assert.ThrowsAsync<NotReachableException>(() => home.CountAsync(Stop));
+        var before = calls;
+        await Assert.ThrowsAsync<NotReachableException>(() => home.CountAsync(Stop));
+
+        Assert.InRange(before, 1, int.MaxValue);
+        Assert.True(calls > before, $"It has repeated the last error without calling the server: {before} calls before, {calls} after.");
     }
 
     async Task<(AzureHome, InventedOffice)> MovedAsync(InventedOffice office)
