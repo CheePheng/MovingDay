@@ -192,12 +192,12 @@ public class CheckerTests
         Assert.False((await Checker.CheckAsync(office, home, Stop)).IsComplete);
     }
 
-    public static TheoryData<Func<Answer, Answer>> Mistakes =>
-    [
+    public static TheoryData<Func<Answer, Answer>> Mistakes => new()
+    {
         right => right with { Text = "12.50" },
         right => right with { By = "Ben Achterberg/Harbour/PortOtter" },
         right => right with { At = right.At.AddDays(1) },
-    ];
+    };
 
     [Theory]
     [MemberData(nameof(Mistakes))]
