@@ -45,7 +45,7 @@ public static class Checker
                 notCompared.Remove(id);
                 var compared = Compare(document, record, contents, inTwoVersions.Contains(id));
                 records++;
-                files += document.Descendants().Count(element => element.Name.LocalName == "filedata");
+                files += record.Files.Count;
                 facts += compared.Facts.Count;
                 if (compared.Differences.Any()) different.Add(compared);
                 if (seen is not null) await seen(compared).ConfigureAwait(false);
