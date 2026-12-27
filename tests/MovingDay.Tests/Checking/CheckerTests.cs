@@ -130,6 +130,31 @@ public class CheckerTests
     }
 
     [Fact]
+    public async Task A_record_that_is_only_in_the_export_has_to_arrive_too()
+    {
+        // The old server made its list. Then somebody wrote a permit, and then came the export.
+        NotesDocument late = Old.Document("Permit", Of("Fee", "free of charge")) with { Id = Id(9) };
+        var (home, office) = await MovedAsync([.. Documents, late], new Answer(Id(9), "Fee", "0.00", "Rosa", default));
+        var shorter = office with { List = [.. office.List.Where(line => line.Id != late.Id)] };
+        Assert.True((await Checker.CheckAsync(shorter, home, Stop)).IsComplete);
+
+        var (asking, _) = await MovedAsync([.. Documents, late]);
+        Assert.Equal([late.Id], (await Checker.CheckAsync(shorter, asking, Stop)).Held);
+
+        var (without, _) = await MovedAsync(Documents);
+        Assert.Equal([late.Id], (await Checker.CheckAsync(shorter, without, Stop)).Missing);
+    }
+
+    [Fact]
+    public async Task The_list_may_name_a_record_twice()
+    {
+        // In Notes, a view shows a document under each of its categories.
+        var (home, office) = await MovedAsync(Documents);
+
+        Assert.True((await Checker.CheckAsync(office with { List = [.. office.List, office.List.First()] }, home, Stop)).IsComplete);
+    }
+
+    [Fact]
     public async Task When_a_record_is_in_two_boxes_the_version_on_the_list_counts()
     {
         var newer = Documents[0] with { Version = 4, Items = [.. Documents[0].Items.Where(item => item.Name != "Fee"), Of("Fee", 1300m)] };
