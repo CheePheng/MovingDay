@@ -6,7 +6,7 @@
         <p class="lead">
             @if (isMissing)
             {
-                <text>This copy of the page has no results. <a href="@Actions">All runs are on GitHub.</a></text>
+                <text>This copy of the page has no results. <a href="@Actions" target="_blank">All runs are on GitHub.</a></text>
             }
             else
             {
@@ -20,7 +20,7 @@
         <p class="lead">
             On the first page, 312 records move inside your browser. After a change to this program, GitHub’s computers move a much bigger
             office into a real SQL Server, and do what they can to make something go wrong. These numbers come from
-            <a href="@results.Run">the newest run that passed</a>, on @Day(results.At).
+            <a href="@results.Run" target="_blank">the newest run that passed</a>, on @Day(results.At).
         </p>
 
         <div class="delivery">
@@ -98,7 +98,7 @@
                     }
                 </table>
                 <figure>
-                    <a href="dashboard.png"><img src="dashboard.png" alt="A dashboard: four numbers at the top, below them four graphs with the time of the alarm in red, and the log at the bottom." width="1440" height="1130" loading="lazy"></a>
+                    <a href="dashboard.png" target="_blank"><img src="dashboard.png" alt="A dashboard: four numbers at the top, below them four graphs with the time of the alarm in red, and the log at the bottom." width="1440" height="1130" loading="lazy"></a>
                     <figcaption>What the people on duty see: the dashboard during that Sunday. It opens larger.</figcaption>
                 </figure>
             </div>
@@ -129,7 +129,7 @@
                 <p>
                     Each rule is a pair of commits, <code>Test: …</code> and <code>Code: …</code>. A test that doesn’t compile yet, because the
                     code is missing, counts as one that fails. The rules of the alarm have tests of their own and aren’t counted here.
-                    <a href="https://github.com/CheePheng/MovingDay/commits/main">All commits</a>
+                    <a href="https://github.com/CheePheng/MovingDay/commits/main" target="_blank">All commits</a>
                 </p>
             </details>
         </section>
@@ -143,7 +143,7 @@
             else
             {
                 <p>
-                    A program has to arrive as well. These are the five numbers with which <a href="https://dora.dev/guides/dora-metrics/">DORA’s research</a>
+                    A program has to arrive as well. These are the five numbers with which <a href="https://dora.dev/guides/dora-metrics/" target="_blank">DORA’s research</a>
                     looks at that, measured on this page: the @Dora.Deployments releases before this one, with @Dora.Changes changes, @(Day(since) == Day(until) ? $"all on {Day(since)}" : $"from {Day(since)} to {Day(until)}").
                     It is one small program, so there isn’t much to compare it with.
                 </p>
