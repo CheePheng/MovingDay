@@ -28,6 +28,8 @@ What works, what was decided and why, and what is next. Newest decisions first.
   day. A package that can't be downloaded isn't "red" either: it stops the replay.
 - **The checker needs the list, too.** The accident "nobody chose between two versions" went unnoticed: neither of the two documents knows
   of the other, only the old server's list does. The tool that hides accidents found this, not a person.
+- **Terraform is asked twice.** When the servers of the lab are up, it has to find nothing left to change. On the first day it sometimes did:
+  Grafana got its two data sources at the same moment, made the first one its default, and now and then that was the wrong one.
 - **The alarm asks the list, not the movers.** The first version looked at what the movers had counted themselves. On the first Saturday on
   GitHub they were killed every few seconds, their counts died with them, and the alarm rang while 40,000 records were moving. Now every
   mover passes on what the database says at that moment, so it doesn't matter which one Prometheus finds alive.

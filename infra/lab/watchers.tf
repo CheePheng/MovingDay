@@ -130,6 +130,7 @@ resource "grafana_data_source" "prometheus" {
   depends_on        = [docker_container.grafana]
 }
 
+# After Prometheus, never at the same time: Grafana makes the first one it gets its default, and then the wrong one could win.
 resource "grafana_data_source" "elasticsearch" {
   uid  = "elasticsearch"
   name = "Elasticsearch"
@@ -137,7 +138,7 @@ resource "grafana_data_source" "elasticsearch" {
   url  = "http://elasticsearch:9200"
 
   json_data_encoded = jsonencode({ index = "moving-day", timeField = "@timestamp", logMessageField = "Message", logLevelField = "LogLevel" })
-  depends_on        = [docker_container.grafana]
+  depends_on        = [grafana_data_source.prometheus]
 }
 
 resource "grafana_dashboard" "moving_day" {
