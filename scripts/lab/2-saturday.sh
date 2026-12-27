@@ -10,7 +10,8 @@ until [ "$(waiting)" -gt 0 ]; do sleep 0.2; done
 
 kills=0
 while [ "$(waiting)" -gt 0 ]; do
-  sleep "0.$((RANDOM % 9 + 1))"
+  # Long enough for a mover to get going, and short enough to hit it in the middle of its work.
+  sleep "$((RANDOM % 2 + 1)).$((RANDOM % 10))"
   victim=${movers[RANDOM % ${#movers[@]}]}
   docker kill --signal KILL "$victim" > /dev/null 2>&1 || continue
   kills=$((kills + 1))
