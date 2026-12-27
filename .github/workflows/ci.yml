@@ -44,7 +44,7 @@ jobs:
         run: |
           mkdir -p artifacts
           dotnet test --no-build | tee artifacts/tests.txt
-          number() { grep -oP "^\s+$1: \K\d+" artifacts/tests.txt | tail -1; }
+          number() { sed 's/\x1b\[[0-9;]*m//g' artifacts/tests.txt | grep -oP "^\s+$1: \K\d+" | tail -1; } # without the colours
           [ "$(number skipped)" = 0 ] || { echo "::error::$(number skipped) tests were skipped"; exit 1; }
           jq -n --argjson total "$(number total)" '{$total}' > artifacts/tests.json
         env:
