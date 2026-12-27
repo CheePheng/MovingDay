@@ -2,9 +2,10 @@ groups:
   - name: moving-day
     interval: 5s
     rules:
-      # How many records still wait. Every mover that lives tells the truth, because it asks the new home. If none lives, the last word counts.
+      # How many records still wait. Every mover that lives asks the new home each time. When that is off, each one only knows what it has
+      # seen last, so the one that knows of the most counts. If no mover lives, the last word counts.
       - record: movingday:waiting
-        expr: min(movingday_packing_list{state="waiting"}) or min(last_over_time(movingday_packing_list{state="waiting"}[15m]))
+        expr: max(movingday_packing_list{state="waiting"}) or min(last_over_time(movingday_packing_list{state="waiting"}[15m]))
 
       # Somebody is woken up when the packing list doesn't get any shorter, whatever the reason is. A mover that dies while the others go on
       # is no reason. What the movers have counted themselves isn't asked here, because it dies with them.

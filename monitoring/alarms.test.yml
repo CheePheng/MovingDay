@@ -13,9 +13,9 @@ tests:
       - series: 'movingday_records_total{result="moved", instance="mover-2"}'
         values: '0+500x12 _x4 0+500x14'
       - series: 'movingday_packing_list{state="waiting", instance="mover-1"}'
-        values: '40000-1000x6 _x4 24000-1000x20'
+        values: '40000-1000x6 stale _x3 24000-1000x20'
       - series: 'movingday_packing_list{state="waiting", instance="mover-2"}'
-        values: '40000-1000x12 _x4 24000-1000x14'
+        values: '40000-1000x12 stale _x3 24000-1000x14'
     alert_rule_test:
       - { eval_time: 45s, alertname: MoveStandsStill, exp_alerts: [] }
       - { eval_time: 80s, alertname: MoveStandsStill, exp_alerts: [] }
@@ -46,6 +46,26 @@ tests:
       - { eval_time: 40s, alertname: MoveStandsStill, exp_alerts: [] }
       - { eval_time: 45s, alertname: MoveStandsStill, exp_alerts: [] }
       - { eval_time: 60s, alertname: MoveStandsStill, exp_alerts: [] }
+
+  # Nobody heard an alarm on the second Sunday on GitHub: the database lost its power three seconds after the list had come.
+  - name: The database goes off right after a new list, and one mover hasn't seen that list yet
+    interval: 5s
+    input_series:
+      - series: 'movingday_packing_list{state="waiting", instance="mover-1"}'
+        values: '0x3 4700x20'
+      - series: 'movingday_packing_list{state="waiting", instance="mover-2"}'
+        values: '0x24'
+      - series: 'movingday_call_seconds_count{call="store", outcome="no answer", instance="mover-1"}'
+        values: '_x3 1+1x20'
+    alert_rule_test:
+      - eval_time: 60s
+        alertname: MoveStandsStill
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations:
+              summary: No record has moved for 20 seconds, and 4700 still wait.
+              cause: "The new home doesn't answer to: store"
+              what_to_do: https://github.com/CheePheng/MovingDay/blob/main/docs/when-the-move-stands-still.md
 
   - name: A mover that didn't come back on Sunday still says that nothing waits
     interval: 5s
