@@ -38,10 +38,10 @@ public class NothingIsOverlookedTests
     [InlineData("<item name='Body'><richtext><table><tablerow tablabel='Winter'><tablecell><par>-</par></tablecell></tablerow></table></richtext></item>", "Body", "tablabel=Winter")]
     public async Task What_nobody_can_read_needs_somebody_who_agreed(string item, string field, string oldText)
     {
-        var (asking, office) = await MovedAsync(item);
+        var (asking, _) = await MovedAsync(item);
         Assert.Equal([new Question(Old.Id, field, oldText, Why.UnknownContent)], (await asking.PackingListAsync(Stop))[Old.Id].Questions);
 
-        var (home, _) = await MovedAsync(item, new Answer(Old.Id, field, oldText, "Go on without it", "Rosa", default));
+        var (home, office) = await MovedAsync(item, new Answer(Old.Id, field, oldText, "Go on without it", "Rosa", default));
         Assert.True((await Checker.CheckAsync(office, home, Stop)).IsComplete);
 
         await home.ChangeAsync((await home.FindAsync(Old.Id, Stop))! with { Decisions = [] }, Stop);

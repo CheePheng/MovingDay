@@ -293,10 +293,10 @@ public class CheckerTests
     public async Task A_file_of_which_only_the_name_is_left_needs_somebody_who_agreed()
     {
         const string nameOnly = "<item name='$FILE'><object><file name='plan.wpd'/></object></item>";
-        var (asking, office) = await MovedAsync(nameOnly);
-        Assert.Equal([Old.Id], (await Checker.CheckAsync(office, asking, Stop)).Held);
+        var (asking, unanswered) = await MovedAsync(nameOnly);
+        Assert.Equal([Old.Id], (await Checker.CheckAsync(unanswered, asking, Stop)).Held);
 
-        var (home, _) = await MovedAsync(nameOnly, new Answer(Old.Id, "File plan.wpd", "plan.wpd", "Leave it out", "Rosa", default));
+        var (home, office) = await MovedAsync(nameOnly, new Answer(Old.Id, "File plan.wpd", "plan.wpd", "Leave it out", "Rosa", default));
         Assert.True((await Checker.CheckAsync(office, home, Stop)).IsComplete);
 
         await home.ChangeAsync((await home.FindAsync(Old.Id, Stop))! with { Decisions = [] }, Stop);

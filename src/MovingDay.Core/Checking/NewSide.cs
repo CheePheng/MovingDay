@@ -28,7 +28,11 @@ static class NewSide
 
     public static string Name(string name) => name.Replace("CN=", "", StringComparison.Ordinal).Replace("/OU=", "/", StringComparison.Ordinal).Replace("/O=", "/", StringComparison.Ordinal);
 
-    public static string Decision(Decision decision) => $"{decision.Field}: “{decision.OldText}” → “{decision.NewText}”";
+    public static string Decision(Decision decision) => Decision(decision.Field, decision.OldText, decision.NewText, Name(decision.DecidedBy), decision.DecidedAt);
+
+    /// <summary>A decision in the checker's words, the same for both sides.</summary>
+    public static string Decision(string field, string oldText, string newText, string by, DateTimeOffset at) =>
+        string.Create(CultureInfo.InvariantCulture, $"{field}: “{oldText}” → “{newText}”, {by}, {at:yyyy-MM-dd HH:mm:ss.fffffff zzz}");
 
     static string Body(string html)
     {

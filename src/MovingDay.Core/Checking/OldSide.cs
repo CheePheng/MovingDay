@@ -37,11 +37,13 @@ sealed partial class OldSide
     readonly Dictionary<string, XElement> items = new(StringComparer.OrdinalIgnoreCase);
     readonly HashSet<XElement> used = [];
     readonly List<Decision> decisions;
+    readonly Background background;
 
     public OldSide(XElement document, IEnumerable<Decision> decisions, Background background)
     {
         this.document = document;
         this.decisions = [.. decisions];
+        this.background = background;
         foreach (var item in document.Elements(Dxl + "item").Where(item => (string?)item.Attribute("name") != "$FILE")) items.TryAdd((string?)item.Attribute("name") ?? "", item);
 
         var info = document.Element(Dxl + "noteinfo")!;
@@ -50,7 +52,7 @@ sealed partial class OldSide
         Version = (string?)info.Attribute("sequence");
 
         var form = (string?)document.Attribute("form") ?? "";
-        if (!Forms.ContainsKey(form)) form = Decided("Form", form) ?? form;
+        if (!Forms.ContainsKey(form)) form = Answer("Form", form) ?? form;
         if ((string?)document.Attribute("truncated") == "true") Agreed("Record", "");
         Kind = Forms.TryGetValue(form, out var known) ? known.Kind : $"{form} (unknown)";
         foreach (var (column, item, how) in known.Columns ?? []) Columns[column] = Value(item, how);
@@ -94,8 +96,8 @@ sealed partial class OldSide
 
     public string OtherFields { get; }
 
-    /// <summary>What somebody should have decided, and nobody has.</summary>
-    public List<Fact> Undecided { get; } = [];
+    /// <summary>Whether somebody has decided what had to be decided, and whether that is what the new home says about it.</summary>
+    public List<Fact> Decided { get; } = [];
 
     /// <summary>Decisions about something that was never a question.</summary>
     public IEnumerable<Decision> Unasked => decisions;
@@ -119,7 +121,7 @@ sealed partial class OldSide
         if (Take(name) is not { } item || Values(item).ToList() is not { Count: > 0 } values) return null;
         if (values.Count == 1 && how(values[0]) is { } value) return value;
         var old = string.Join("; ", values);
-        return Decided(name, old) switch
+        return Answer(name, old) switch
         {
             null => $"{old} (nobody has decided what this means)",
             "" => null,
@@ -136,23 +138,29 @@ sealed partial class OldSide
     static string? Riddle(XElement item) =>
         item.Element(Dxl + "richtext") is { } text ? text.Value.Trim() : item.Descendants().FirstOrDefault(part => part.Name.LocalName is not ("text" or "textlist" or "number" or "numberlist" or "datetime" or "datetimelist" or "break"))?.Name.LocalName;
 
-    string? Decided(string field, string oldText)
+    /// <summary>What somebody has said about these words. The new home has to know that, too: what they said, who it was, and when.</summary>
+    string? Answer(string field, string oldText)
     {
         var decision = decisions.Find(decision => decision.Field == field && decision.OldText == oldText);
         if (decision is null) return null;
         decisions.Remove(decision);
-        return decision.NewText;
+
+        // Only the mover has written the decision down. So this looks at the answers themselves.
+        var answer = background.Answer(field == "Version" ? background.Versions(Id)[0] : Id, field, oldText);
+        Decided.Add(new Fact("Decisions", answer is null ? null : NewSide.Decision(field, oldText, answer.Text, Name(answer.By), answer.At), NewSide.Decision(decision)));
+        return answer?.Text ?? decision.NewText;
     }
 
     string? Replacement()
     {
-        if (Decided("Version", "") is not { } counts) return "(nobody has decided which version counts)";
-        return Guid.Parse(counts) is var other && other != Id ? other.ToString("N").ToUpperInvariant() : null;
+        if (Answer("Version", "") is not { } counts) return "(nobody has decided which version counts)";
+        if (!Guid.TryParse(counts, out var one) || !background.Versions(Id).Contains(one)) return $"{counts} (an answer that makes no sense)";
+        return one == Id ? null : one.ToString("N").ToUpperInvariant();
     }
 
     void Agreed(string field, string oldText)
     {
-        if (Decided(field, oldText) is null) Undecided.Add(new Fact(field, $"{oldText} (nobody has agreed)", null));
+        if (Answer(field, oldText) is null) Decided.Add(new Fact(field, $"{oldText} (nobody has agreed)", null));
     }
 
     /// <summary>What is left when everything above has taken its part. Notes keeps its own things in fields with a $, and only who may read a document matters there.</summary>

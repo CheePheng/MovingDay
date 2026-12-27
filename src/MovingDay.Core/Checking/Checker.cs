@@ -103,7 +103,7 @@ public static class Checker
         facts.Add(new Fact("Readers", old.Readers, string.Join(" | ", stored.Readers.Select(name => NewSide.Name(name) is { Length: > 0 } shown ? shown : "(somebody without a name)").Order(StringComparer.Ordinal))));
         facts.Add(new Fact("Links", string.Join(" | ", old.Links), string.Join(" | ", stored.Links.Select(link => link.ToString("N").ToUpperInvariant()))));
         facts.Add(new Fact("OtherFields", old.OtherFields, string.Join(" | ", stored.OtherFields.Select(field => $"{field.Name}: {field.Text}"))));
-        facts.AddRange(old.Undecided);
+        facts.AddRange(old.Decided);
         foreach (var decision in old.Unasked) facts.Add(new Fact("Decisions", null, NewSide.Decision(decision)));
         return new CheckedRecord(old.Id, facts);
     }

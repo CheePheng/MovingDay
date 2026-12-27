@@ -41,10 +41,7 @@ public sealed class AzureVandal(AzureHome home) : IVandal
         else await file.UploadAsync(BinaryData.FromBytes(content), overwrite: true, stop).ConfigureAwait(false);
     }
 
-    /// <summary>
-    /// Every column that holds something about a record. Without the keys, and without who decided something and when: the old server
-    /// can't know that.
-    /// </summary>
+    /// <summary>Every column that holds something about a record. Without the keys.</summary>
     public async Task<IReadOnlyList<Column>> ColumnsAsync(CancellationToken stop)
     {
         var columns = new List<Column>();
@@ -52,7 +49,7 @@ public sealed class AzureVandal(AzureHome home) : IVandal
         await using var sql = new SqlConnection(db.Database.GetConnectionString());
         await sql.OpenAsync(stop).ConfigureAwait(false);
         await using var select = sql.CreateCommand();
-        select.CommandText = "SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME <> 'PackingList' AND COLUMN_NAME NOT IN ('Id', 'RecordId', 'Position', 'DecidedBy', 'DecidedAt') ORDER BY 1, 2";
+        select.CommandText = "SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME <> 'PackingList' AND COLUMN_NAME NOT IN ('Id', 'RecordId', 'Position') ORDER BY 1, 2";
         await using var rows = await select.ExecuteReaderAsync(stop).ConfigureAwait(false);
         while (await rows.ReadAsync(stop).ConfigureAwait(false)) columns.Add(new Column(rows.GetString(0), rows.GetString(1), rows.GetString(2)));
         return columns;
@@ -78,9 +75,6 @@ public sealed class AzureVandal(AzureHome home) : IVandal
             _ => throw new NotSupportedException($"{column} is of type {column.Type}"),
         };
         var isPart = column.Table is "Files" or "Readers" or "Links" or "Decisions" or "OtherFields";
-
-        // Whoever says that a cut record may move all the same can put it in any words. The checker sees that they have agreed, not how.
-        var comparable = column is { Table: "Decisions", Name: "NewText" } ? " AND [Field] NOT IN (N'Record', N'Body') AND [Field] NOT LIKE N'File %'" : "";
         var (key, position) = isPart ? ("RecordId", "Position") : ("Id", "0");
 
         await using var db = home.Open();
@@ -90,7 +84,7 @@ public sealed class AzureVandal(AzureHome home) : IVandal
         {
             await sql.OpenAsync(stop).ConfigureAwait(false);
             await using var spoil = sql.CreateCommand();
-            spoil.CommandText = $"UPDATE TOP (1) [{column.Table}] SET {name} = {other} OUTPUT deleted.[{key}], {(isPart ? "deleted.[Position]" : "0")}, deleted.{name} WHERE {name} IS NOT NULL{comparable}";
+            spoil.CommandText = $"UPDATE TOP (1) [{column.Table}] SET {name} = {other} OUTPUT deleted.[{key}], {(isPart ? "deleted.[Position]" : "0")}, deleted.{name} WHERE {name} IS NOT NULL";
             await using var row = await spoil.ExecuteReaderAsync(stop).ConfigureAwait(false);
             if (!await row.ReadAsync(stop).ConfigureAwait(false)) throw new InvalidOperationException($"{column} is empty in every row");
             was = [row.GetValue(0), row.GetValue(1), row.GetValue(2)];
