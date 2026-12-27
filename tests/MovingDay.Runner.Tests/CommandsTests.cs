@@ -124,6 +124,31 @@ public sealed class CommandsTests : IDisposable
         });
     }
 
+    [Theory]
+    [InlineData(true)] // the new home goes off at that moment
+    [InlineData(false)] // it is there, but the list takes too long each time
+    public async Task As_long_as_the_list_has_not_arrived_all_of_its_records_wait(bool goesOff)
+    {
+        Assert.Contains("movingday_packing_list{state=\"waiting\"} 312\n", await NumbersWithoutTheListAsync(old, goesOff));
+    }
+
+    [Fact]
+    public async Task While_a_new_list_is_on_its_way_only_what_is_new_waits()
+    {
+        await Commands().MoveAsync(old, workers: 4, Stop);
+        ListedRecord late = new(Guid.NewGuid(), 1, "Letter", 0);
+
+        Assert.Contains("movingday_packing_list{state=\"waiting\"} 1\n", await NumbersWithoutTheListAsync(old with { List = [.. old.List, late] }, goesOff: true));
+    }
+
+    [Fact]
+    public async Task When_the_list_names_a_record_twice_nothing_waits_for_ever()
+    {
+        await Commands().MoveAsync(old with { List = [.. old.List, old.List.First()] }, workers: 4, Stop);
+
+        Assert.Contains("movingday_packing_list{state=\"waiting\"} 0\n", await metrics.TextAsync(Stop));
+    }
+
     [Fact]
     public async Task Every_mover_begins_with_another_box()
     {
@@ -243,11 +268,30 @@ public sealed class CommandsTests : IDisposable
 
     Commands Commands(INewHome? to = null) => new(to ?? home, metrics, log);
 
+    /// <summary>What a mover tells when its list has got no answer twice.</summary>
+    async Task<string> NumbersWithoutTheListAsync(OldOffice from, bool goesOff)
+    {
+        var tries = 0;
+        var triedAgain = new TaskCompletionSource();
+        var shaky = new ShakyHome(home, call =>
+        {
+            if (call == "before list" && ++tries == 2) triedAgain.TrySetResult();
+            return call == "before list" || (goesOff && tries > 0) ? throw new NotReachableException("No answer in time.") : Task.CompletedTask;
+        });
+        var (numbers, text) = (new RunnerMetrics(shaky), "");
+        await WhileItMovesAsync(shaky, numbers, async () =>
+        {
+            await triedAgain.Task.WaitAsync(Stop);
+            text = await numbers.TextAsync(Stop);
+        }, from);
+        return text;
+    }
+
     /// <summary>Looks at a mover that never comes to an end by itself, and then stops it.</summary>
-    async Task WhileItMovesAsync(INewHome to, RunnerMetrics numbers, Func<Task> look)
+    async Task WhileItMovesAsync(INewHome to, RunnerMetrics numbers, Func<Task> look, OldOffice? from = null)
     {
         using var enough = CancellationTokenSource.CreateLinkedTokenSource(Stop);
-        var move = new Commands(to, numbers, log).MoveAsync(old, workers: 1, enough.Token);
+        var move = new Commands(to, numbers, log).MoveAsync(from ?? old, workers: 1, enough.Token);
         await look();
         await enough.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => move);
