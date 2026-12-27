@@ -90,7 +90,7 @@ public class TestResultsTests : BunitContext
         Assert.Contains("0 of 4", page);
         Assert.Contains("1 of 4", page);
         Assert.Contains("none so far", page);
-        Assert.Contains("from 28 December 2026 to 29 December 2026", page);
+        Assert.Contains("the 4 releases before this one, with 9 changes, from 28 December 2026 to 29 December 2026", page);
     }
 
     [Fact]
@@ -102,12 +102,15 @@ public class TestResultsTests : BunitContext
         Assert.DoesNotContain("Everything is there", page);
     }
 
-    [Fact]
-    public void Before_the_first_release_there_is_nothing_to_measure()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void Before_the_second_release_there_is_nothing_to_measure(int releases)
     {
-        var page = Show(Sample.Replace("\"deployments\": 4", "\"deployments\": 0", StringComparison.Ordinal));
+        var page = Show(Sample.Replace("\"deployments\": 4", $"\"deployments\": {releases}", StringComparison.Ordinal));
 
-        Assert.DoesNotContain("0 of 0", page);
+        Assert.Contains("nothing to measure yet", page);
+        Assert.DoesNotContain("From one release to the next", page);
         Assert.DoesNotContain("14 minutes", page);
     }
 

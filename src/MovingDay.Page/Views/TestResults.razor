@@ -136,15 +136,15 @@
 
         <section>
             <h2>How fast is a change online?</h2>
-            @if (Dora.Deployments == 0 || results.History is not { Since: { } since, Until: { } until })
+            @if (Dora.Deployments < 2 || results.History is not { Since: { } since, Until: { } until })
             {
-                <p>This is the first time that the page goes online, so there is nothing to measure yet.</p>
+                <p>This page has only just gone online, so there is nothing to measure yet.</p>
             }
             else
             {
                 <p>
                     A program has to arrive as well. These are the five numbers with which <a href="https://dora.dev/guides/dora-metrics/">DORA’s research</a>
-                    looks at that, measured on this page: @Dora.Deployments releases with @Dora.Changes changes, @(Day(since) == Day(until) ? $"all on {Day(since)}" : $"from {Day(since)} to {Day(until)}").
+                    looks at that, measured on this page: the @Dora.Deployments releases before this one, with @Dora.Changes changes, @(Day(since) == Day(until) ? $"all on {Day(since)}" : $"from {Day(since)} to {Day(until)}").
                     It is one small program, so there isn’t much to compare it with.
                 </p>
                 <dl class="numbers">
