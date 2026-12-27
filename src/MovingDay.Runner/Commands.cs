@@ -37,7 +37,7 @@ public sealed partial class Commands(INewHome home, RunnerMetrics metrics, ILogg
     public async Task<int> MoveAsync(OldOffice old, int workers, CancellationToken stop)
     {
         Starts(old.List.Count, old.Boxes.Count, old.Answers.Count);
-        metrics.Expect(old.List.Count);
+        metrics.Expect(old.List.DistinctBy(line => line.Id).Count());
 
         // Every mover begins with another box, so that two of them rarely do the same work.
         var boxes = old.Boxes.Select(box => box with { Open = () => { Opens(box.Name); return box.Open(); } }).ToArray();

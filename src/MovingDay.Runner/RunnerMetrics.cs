@@ -16,8 +16,11 @@ public sealed class RunnerMetrics
     readonly Gauge packingList;
     readonly Histogram calls;
 
-    /// <summary>How many records this mover wants to move, until it hears how many of them really wait. Then it is 0.</summary>
+    /// <summary>How many records are on the list that this mover has brought, until all of them are on the packing list. Then it is 0.</summary>
     volatile int expected;
+
+    /// <summary>Whether this mover has seen the packing list, so that it knows how much of its list has moved already.</summary>
+    volatile bool hasSeen;
 
     /// <param name="home">Its packing list is counted anew each time somebody fetches the numbers.</param>
     public RunnerMetrics(INewHome home)
@@ -52,19 +55,21 @@ public sealed class RunnerMetrics
     }
 
     /// <summary>Says what this mover is about to do. If it never gets an answer, all of that still waits, as far as anybody knows.</summary>
-    public void Expect(int count) => expected = count;
+    public void Expect(int count) => (expected, hasSeen) = (count, false);
 
     public void Call(string call, bool answered, TimeSpan time)
     {
         calls.WithLabels(call, answered ? "answer" : "no answer").Observe(time.TotalSeconds);
-        if (!answered && expected > 0) Set(PackingState.Waiting, expected);
+        if (!answered && !hasSeen) Set(PackingState.Waiting, expected);
     }
 
-    /// <summary>What somebody has seen on the packing list just now.</summary>
+    /// <summary>What somebody has seen on the packing list just now. What this mover has brought and what isn't on it yet waits, too.</summary>
     public void PackingList(IReadOnlyDictionary<PackingState, int> count)
     {
-        expected = 0;
-        foreach (var state in Enum.GetValues<PackingState>()) Set(state, count.GetValueOrDefault(state));
+        var notListed = Math.Max(0, expected - count.Values.Sum());
+        if (notListed == 0) expected = 0;
+        hasSeen = true;
+        foreach (var state in Enum.GetValues<PackingState>()) Set(state, count.GetValueOrDefault(state) + (state == PackingState.Waiting ? notListed : 0));
     }
 
     async Task LookAtAsync(INewHome home, CancellationToken stop)
