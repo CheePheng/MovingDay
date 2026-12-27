@@ -19,7 +19,8 @@ project. Status, decisions and what is next: `TASKS.md`. Keep it up to date as y
 - The checker never uses the mover's code to read or convert a record. Otherwise both would make the same mistake.
 - Plain words on the page: the readers are not engineers. Technical detail goes behind "For engineers".
 - Keep personal context out of tracked files.
-- Ask the owner before every push, new repo, secret or spend. Commits use the noreply address in this repo's git config.
+- Ordinary pushes need no asking (a push that passes goes online by itself). Ask the owner before a force push, a
+  secret or a spend. Commits use the noreply address in this repo's git config.
 
 ## Layout
 
