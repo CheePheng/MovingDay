@@ -45,7 +45,11 @@ public sealed class Crate(ListedRecord line, string title)
 
     public string Title { get; } = title;
 
+    /// <summary>How many files the old server's list names.</summary>
     public int Files { get; } = line.Files;
+
+    /// <summary>How many of them have arrived. One that nobody could open any more stays behind.</summary>
+    public int FilesThere { get; internal set; }
 
     public CrateState State { get; internal set; }
 
@@ -97,9 +101,9 @@ public sealed class MoveStory
 
     public int Moved => Crates.Count(crate => crate.IsThere);
 
-    public int FilesStored => Crates.Where(crate => crate.IsThere).Sum(crate => crate.Files);
+    public int FilesStored => Crates.Where(crate => crate.IsThere).Sum(crate => crate.FilesThere);
 
-    /// <summary>How many records had moved when the plug was pulled.</summary>
+    /// <summary>How many records had moved when the plug was pulled. Forgotten after a repair, because then some of them do move again.</summary>
     public int MovedBeforeTheCut { get; private set; }
 
     /// <summary>Records whose file was there already when the plug was pulled, but not the record itself.</summary>
@@ -227,6 +231,7 @@ public sealed class MoveStory
         await home.MoveAgainAsync(damaged, default);
         foreach (var record in damaged) crates[record].State = CrateState.Waiting;
         accidents.Clear();
+        MovedBeforeTheCut = 0;
         await StartAsync();
         if (Opened is { } open) Open(open.Id);
     }
@@ -277,6 +282,7 @@ public sealed class MoveStory
             case MoverStep.Moved:
                 if (crates[record].IsThere) MovedTwice++;
                 crates[record].State = CrateState.Moved;
+                crates[record].FilesThere = Now(home.FindAsync(record, default))!.Files.Count;
                 halfway.Remove(record);
                 if (Opened?.Id == record) Open(record);
                 break;
