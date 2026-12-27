@@ -123,13 +123,31 @@ tests:
               cause: No mover complains. Are they still running?
               what_to_do: https://github.com/CheePheng/MovingDay/blob/main/docs/when-the-move-stands-still.md
 
+  # A review found this one: the alarm went out after 15 minutes, although nobody had started the movers again.
+  - name: All movers are gone for an hour, and then one comes back
+    interval: 5s
+    input_series:
+      - series: 'movingday_packing_list{state="waiting", instance="mover-1"}'
+        values: '40000-500x6 _x720 36500-500x10'
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: MoveStandsStill
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations:
+              summary: No record has moved for 20 seconds, and 37000 still wait.
+              cause: No mover complains. Are they still running?
+              what_to_do: https://github.com/CheePheng/MovingDay/blob/main/docs/when-the-move-stands-still.md
+      - { eval_time: 61m, alertname: MoveStandsStill, exp_alerts: [] }
+
   - name: Everything has moved, and the movers have gone home
     interval: 5s
     input_series:
       - series: 'movingday_records_total{result="moved", instance="mover-1"}'
-        values: '0+500x6 3000x6 _x60'
+        values: '0+500x6 3000x6 _x720'
       - series: 'movingday_packing_list{state="waiting", instance="mover-1"}'
-        values: '3000-500x6 0x6 _x60'
+        values: '3000-500x6 0x6 _x720'
     alert_rule_test:
       - { eval_time: 60s, alertname: MoveStandsStill, exp_alerts: [] }
       - { eval_time: 300s, alertname: MoveStandsStill, exp_alerts: [] }
+      - { eval_time: 1h, alertname: MoveStandsStill, exp_alerts: [] }
