@@ -9,7 +9,7 @@ namespace MovingDay.Azure;
 
 /// <summary>
 /// The tables. What all records have in common stands in <c>Records</c>, and every kind of record has a table of its own for the rest.
-/// The texts have generous limits, and one that is still too long stops the move: SQL Server refuses it instead of cutting it.
+/// The texts have generous limits, and SQL Server refuses one that is still too long instead of cutting it. That record has to wait then.
 /// </summary>
 sealed class HarbourDb(DbContextOptions<HarbourDb> options) : DbContext(options)
 {

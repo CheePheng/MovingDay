@@ -108,7 +108,7 @@ public sealed class Mover(INewHome home, Patience patience, Action<MoverNews>? t
         }
     }
 
-    /// <returns>False when the record has to wait for an answer.</returns>
+    /// <returns>False when the record has to wait for a person.</returns>
     async Task<bool> MoveAsync(NotesDocument document, Converter converter, bool isListed, CancellationToken stop)
     {
         if (!isListed)
@@ -118,12 +118,7 @@ public sealed class Mover(INewHome home, Patience patience, Action<MoverNews>? t
         }
 
         var conversion = converter.Convert(document);
-        if (conversion.Record is not { } record)
-        {
-            await AskAsync(async () => { await home.HoldAsync(document.Id, document.Version, conversion.Questions, stop).ConfigureAwait(false); return true; }, stop).ConfigureAwait(false);
-            Tell(MoverStep.Held, document.Id);
-            return false;
-        }
+        if (conversion.Record is not { } record) return await HoldAsync(document, conversion.Questions, stop).ConfigureAwait(false);
 
         // Files first. If the mover dies here, nobody misses them, and the next one stores the same content under the same name.
         foreach (var (hash, content) in conversion.Contents)
@@ -132,17 +127,26 @@ public sealed class Mover(INewHome home, Patience patience, Action<MoverNews>? t
             Tell(MoverStep.FileStored, document.Id);
         }
 
-        if (await AskAsync(() => home.SaveAsync(record, stop), stop).ConfigureAwait(false))
+        try
         {
-            Interlocked.Increment(ref moved);
-            Tell(MoverStep.Moved, document.Id);
+            var isNew = await AskAsync(() => home.SaveAsync(record, stop), stop).ConfigureAwait(false);
+            if (isNew) Interlocked.Increment(ref moved);
+            Tell(isNew ? MoverStep.Moved : MoverStep.AlreadyThere, document.Id);
+            return true;
         }
-        else
+        catch (RefusedException refused)
         {
-            Tell(MoverStep.AlreadyThere, document.Id);
+            // Without this, one record that doesn't fit would stop every mover that comes to it, and the records behind it would never move.
+            return await HoldAsync(document, [new Question(document.Id, "Record", refused.Message, Why.Refused)], stop).ConfigureAwait(false);
         }
+    }
 
-        return true;
+    /// <returns>Always false: the record has to wait.</returns>
+    async Task<bool> HoldAsync(NotesDocument document, IReadOnlyList<Question> questions, CancellationToken stop)
+    {
+        await AskAsync(async () => { await home.HoldAsync(document.Id, document.Version, questions, stop).ConfigureAwait(false); return true; }, stop).ConfigureAwait(false);
+        Tell(MoverStep.Held, document.Id);
+        return false;
     }
 
     /// <summary>The wanted documents of a box. When it ends in the middle, what came before that moves, and so do the other boxes.</summary>

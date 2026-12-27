@@ -24,6 +24,7 @@ public interface INewHome
 
     /// <summary>Saves a record with everything that belongs to it and ticks it off on the packing list: all of it, or nothing.</summary>
     /// <returns>False when this version has moved already, or a newer one is expected.</returns>
+    /// <exception cref="RefusedException">This record doesn't fit into the tables.</exception>
     Task<bool> SaveAsync(OfficeRecord record, CancellationToken stop);
 
     /// <summary>Puts a record aside until somebody has answered its questions.</summary>
@@ -44,6 +45,10 @@ public interface INewHome
 
 /// <summary>The new home doesn't answer. Whether it did what it was asked, nobody knows.</summary>
 public sealed class NotReachableException(string message, Exception? inner = null) : Exception(message, inner);
+
+/// <summary>The new home doesn't take this one record, however often it is asked. The others have nothing to do with it.</summary>
+/// <param name="error">Only the number of the error, because the server's own words may quote the record.</param>
+public sealed class RefusedException(int error) : Exception($"error {error}");
 
 /// <summary>A line of the old server's own list of all its documents.</summary>
 /// <param name="Files">How many files the document has.</param>

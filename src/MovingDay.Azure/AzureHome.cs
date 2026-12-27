@@ -28,6 +28,9 @@ public sealed class AzureHome : INewHome
     /// </summary>
     static readonly HashSet<int> AskAgain = [-2, 20, 64, 121, 233, 258, 922, 1205, 4060, 4221, 10053, 10054, 10060, 10061, 11001, 18456, 40143, 40197, 40501, 40540, 40613, 49918, 49919, 49920];
 
+    /// <summary>What SQL Server says when a value doesn't fit into its column: a number is too big, a text too long, or something has to be there and isn't.</summary>
+    static readonly HashSet<int> Refusals = [220, 515, 547, 2628, 8115, 8152];
+
     readonly AzureAddress address;
     readonly DbContextOptions<HarbourDb> options;
     readonly BlobContainerClient files;
@@ -104,7 +107,15 @@ public sealed class AzureHome : INewHome
             $"UPDATE PackingList SET State = N'Moved', Version = {record.Version}, Questions = N'[]' WHERE Id = {record.Id} AND State <> N'Moved' AND Version <= {record.Version}", stop).ConfigureAwait(false);
         if (ticked == 0) return false;
 
-        await WriteAsync(db, record, stop).ConfigureAwait(false);
+        try
+        {
+            await WriteAsync(db, record, stop).ConfigureAwait(false);
+        }
+        catch (DbUpdateException error) when (error.InnerException is SqlException sql && Refusals.Contains(sql.Number))
+        {
+            throw new RefusedException(sql.Number);
+        }
+
         await everything.CommitAsync(stop).ConfigureAwait(false);
         return true;
     }, stop);

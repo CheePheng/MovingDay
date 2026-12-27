@@ -13,7 +13,10 @@ public sealed partial class Commands(INewHome home, RunnerMetrics metrics, ILogg
 {
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
-    /// <summary>Moves what hasn't moved yet. Records with a question are no error: they wait for an answer from the office.</summary>
+    /// <summary>
+    /// Moves what hasn't moved yet. Records with a question are no error: they wait for an answer from the office. But one that doesn't fit
+    /// into the tables is.
+    /// </summary>
     public async Task<int> MoveAsync(OldOffice old, int workers, CancellationToken stop)
     {
         Starts(old.List.Count, old.Boxes.Count, old.Answers.Count);
@@ -26,8 +29,10 @@ public sealed partial class Commands(INewHome home, RunnerMetrics metrics, ILogg
         var result = await new Mover(new WatchedHome(home, metrics, log), new Patience(), Tell).MoveAsync(old with { Boxes = boxes }, workers, stop).ConfigureAwait(false);
         foreach (var box in result.DamagedBoxes) Damaged(box);
         foreach (var line in result.Missing) Missing(line.Id);
+        var refused = result.Held.SelectMany(line => line.Questions).Where(question => question.Why == Why.Refused).ToList();
+        foreach (var question in refused) Refused(question.Record, question.OldText);
         Finished(result.Moved, result.Held.Count);
-        return result.DamagedBoxes.Count == 0 && result.Missing.Count == 0 ? 0 : 1;
+        return result.DamagedBoxes.Count == 0 && result.Missing.Count == 0 && refused.Count == 0 ? 0 : 1;
     }
 
     /// <summary>Compares everything, and writes down what it has counted. 0 means that the old server can be switched off.</summary>
@@ -84,6 +89,9 @@ public sealed partial class Commands(INewHome home, RunnerMetrics metrics, ILogg
 
     [LoggerMessage(LogLevel.Error, "Missing: {Record}")]
     partial void Missing(Guid record);
+
+    [LoggerMessage(LogLevel.Error, "Refused: {Record}, {Error}")]
+    partial void Refused(Guid record, string error);
 
     [LoggerMessage(LogLevel.Error, "Different: {Record} in {Facts}")]
     partial void Different(Guid record, string facts);

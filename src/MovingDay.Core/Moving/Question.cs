@@ -12,6 +12,9 @@ public enum Why
     UnreadableFile,
     UnknownContent,
     UnknownForm,
+
+    /// <summary>The new home doesn't take the record. Here it is the developer who has to do something.</summary>
+    Refused,
 }
 
 /// <summary>Something in an old document that can't be moved without guessing.</summary>
