@@ -10,8 +10,9 @@ public sealed record Deployment(string Commit, DateTimeOffset At, bool Works);
 /// <param name="Changes">Commits that went online after the first deployment.</param>
 /// <param name="LeadTimeMinutes">From a commit until it was online and worked: the middle one of all changes.</param>
 /// <param name="MinutesBetweenDeployments">The middle one, too.</param>
-/// <param name="RecoveryMinutes">From a deployment that broke the page until one that worked again: the middle one.</param>
-/// <param name="ReworkRate">Deployments that repaired something visitors had already seen.</param>
+/// <param name="RecoveryMinutes">From a deployment that broke something until one that repaired it: the middle one.</param>
+/// <param name="Failed">Deployments that broke the page, and those that were followed by a repair of something visitors had already seen.</param>
+/// <param name="ReworkRate">Deployments that repaired something.</param>
 public sealed record DoraReport(
     int Deployments,
     int Changes,
@@ -47,7 +48,10 @@ public static class Dora
 
             var place = places[deployment.Commit];
             var news = i == 0 ? [] : commits.Skip(online + 1).Take(place - online).ToArray();
-            if (brokenSince is not null || news.Any(commit => commit.Subject.StartsWith(Repair, StringComparison.Ordinal))) rework++;
+
+            // Nobody has written down since when visitors saw the mistake. So it counts against the release before.
+            if (brokenSince is null && news.Any(commit => commit.Subject.StartsWith(Repair, StringComparison.Ordinal))) (failed, brokenSince) = (failed + 1, deployments[i - 1].At);
+            if (brokenSince is not null) rework++;
 
             if (!deployment.Works)
             {
