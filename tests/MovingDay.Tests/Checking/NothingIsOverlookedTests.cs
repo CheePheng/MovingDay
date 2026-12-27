@@ -33,6 +33,9 @@ public class NothingIsOverlookedTests
     [InlineData("<item name='Body'><richtext><par>one</par></richtext></item><item name='Body'><richtext><par>two</par></richtext></item>", "Body", "two")]
     [InlineData("<item name='Remarks'><itemdata type='600'>cGFpZCBpbiBjYXNo</itemdata></item>", "Remarks", "itemdata")]
     [InlineData("<item name='Total'><formula>1+1</formula></item>", "Total", "formula")]
+    [InlineData("<item name='Body'><richtext><pardef id='1' list='check'/><par def='1'>gas is off</par></richtext></item>", "Body", "list=check")]
+    [InlineData("<item name='Body'><richtext><pardef id='1' hide='read'/><par def='1'>He never pays.</par></richtext></item>", "Body", "hide=read")]
+    [InlineData("<item name='Body'><richtext><table><tablerow tablabel='Winter'><tablecell><par>-</par></tablecell></tablerow></table></richtext></item>", "Body", "tablabel=Winter")]
     public async Task What_nobody_can_read_needs_somebody_who_agreed(string item, string field, string oldText)
     {
         var (asking, office) = await MovedAsync(item);
