@@ -1,45 +1,45 @@
 {
-  "at": "2026-12-27T09:09:08.208Z",
-  "commit": "8c413a2ec0079b24d947c65c257088d1f9b43392",
-  "run": "https://github.com/CheePheng/MovingDay/actions/runs/52084841875",
+  "at": "2026-12-27T10:48:10.319Z",
+  "commit": "a6ee1d5e4479d9e85221078cffcb9670f6aad4d1",
+  "run": "https://github.com/CheePheng/MovingDay/actions/runs/52095928522",
   "saturday": {
-    "kills": 82,
-    "seconds": 250.331,
+    "kills": 112,
+    "seconds": 345.65,
     "check": {
       "complete": false,
       "records": 39548,
       "files": 13703,
-      "facts": 773568,
+      "facts": 813116,
       "different": 0,
       "missing": 0,
       "extra": 0,
       "held": 452,
       "notCompared": 0,
-      "seconds": 13.7
+      "seconds": 17.9
     }
   },
   "interrupted": {
-    "records": 33,
+    "records": 71,
     "example": {
-      "record": "96141836-1589-8048-bb4c-a4413e615f3a",
+      "record": "a9d6d897-b24e-a830-eb4e-134082f47905",
       "steps": [
         {
-          "at": 1798362218517,
-          "who": "mover-3",
+          "at": 1798368032902,
+          "who": "mover-1",
           "what": "stores its file"
         },
         {
-          "at": 1798362218708,
-          "who": "mover-3",
+          "at": 1798368033127,
+          "who": "mover-1",
           "what": "is killed"
         },
         {
-          "at": 1798362219435,
+          "at": 1798368033811,
           "who": "mover-2",
           "what": "stores the file again"
         },
         {
-          "at": 1798362219640,
+          "at": 1798368034276,
           "who": "mover-2",
           "what": "saves the record and ticks it off"
         }
@@ -47,56 +47,56 @@
     }
   },
   "sunday": {
-    "alarmAfter": 29.1,
-    "offFor": 40,
-    "movesAgainAfter": 5.1,
+    "alarmAfter": 20.9,
+    "offFor": 32.4,
+    "movesAgainAfter": 5.8,
     "timeline": [
       {
-        "at": 1798362393497,
+        "at": 1798368318904,
         "what": "Three movers start"
       },
       {
-        "at": 1798362401898,
+        "at": 1798368330116,
         "what": "The database loses its power"
       },
       {
-        "at": 1798362406470,
+        "at": 1798368334718,
         "what": "The first mover notices that it gets no answer"
       },
       {
-        "at": 1798362430990,
+        "at": 1798368350995,
         "what": "The alarm rings",
-        "says": "No record has moved for 20 seconds, and 4784 still wait.",
+        "says": "No record has moved for 20 seconds, and 4630 still wait.",
         "cause": "The new home doesn't answer to: save"
       },
       {
-        "at": 1798362441915,
+        "at": 1798368362514,
         "what": "The database has power again"
       },
       {
-        "at": 1798362447003,
+        "at": 1798368368363,
         "what": "The first record moves again, by itself"
       },
       {
-        "at": 1798362450994,
+        "at": 1798368370999,
         "what": "The alarm is over"
       },
       {
-        "at": 1798362472518,
+        "at": 1798368398459,
         "what": "Everything has moved"
       }
     ],
     "check": {
       "complete": true,
       "records": 41000,
-      "files": 14245,
-      "facts": 802457,
+      "files": 14194,
+      "facts": 843909,
       "different": 0,
       "missing": 0,
       "extra": 0,
       "held": 0,
       "notCompared": 0,
-      "seconds": 14.4
+      "seconds": 18.2
     }
   },
   "accidents": {
@@ -110,24 +110,24 @@
   "repaired": {
     "complete": true,
     "records": 41000,
-    "files": 14245,
-    "facts": 802457,
+    "files": 14194,
+    "facts": 843909,
     "different": 0,
     "missing": 0,
     "extra": 0,
     "held": 0,
     "notCompared": 0,
-    "seconds": 13.2
+    "seconds": 18.5
   },
-  "tests": 359,
+  "tests": 397,
   "history": {
     "replay": {
-      "behaviours": 35,
-      "proven": 35,
+      "behaviours": 49,
+      "proven": 49,
       "notProven": []
     },
     "dora": {
-      "deployments": 0,
+      "deployments": 1,
       "changes": 0,
       "leadTimeMinutes": null,
       "minutesBetweenDeployments": null,
@@ -136,7 +136,7 @@
       "changeFailRate": 0,
       "reworkRate": 0
     },
-    "since": null,
-    "until": null
+    "since": "2026-12-27T09:11:55Z",
+    "until": "2026-12-27T09:11:55Z"
   }
 }
