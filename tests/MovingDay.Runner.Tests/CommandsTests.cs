@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using MovingDay.Homes;
 using MovingDay.Moving;
@@ -167,6 +168,22 @@ public sealed class CommandsTests : IDisposable
         var questions = (await home.PackingListAsync(Stop)).Values.SelectMany(line => line.Questions).Where(question => question.OldText.Length > 8).ToList();
         Assert.NotEmpty(questions);
         Assert.All(questions, question => Assert.DoesNotContain(question.OldText, lines));
+    }
+
+    [Theory]
+    [InlineData("<item name='Day'><datetime>Mrs Abernathy owes RM 900</datetime></item>")] // no date
+    [InlineData("<item name='Fee'><number>Mrs Abernathy owes RM 900</number></item>")] // no number
+    [InlineData("<item name='Body'><richtext><par><doclink document='Mrs Abernathy owes RM 900'/></par></richtext></item>")] // no link, and nobody has thought of that
+    public async Task Not_even_an_error_quotes_a_record(string item)
+    {
+        using var export = new StreamReader(office.Export().Boxes[0].Open());
+        var strange = (await export.ReadToEndAsync(Stop)).Replace("</document>", $"{item}</document>", StringComparison.Ordinal);
+        Box box = new("records-01.dxl", () => new MemoryStream(Encoding.UTF8.GetBytes(strange)));
+
+        Assert.NotEqual(0, await Commands().RunAsync(it => it.MoveAsync(old with { Boxes = [box] }, workers: 1, Stop)));
+
+        Assert.Contains(log.Lines, line => line.StartsWith("Damaged: records-01.dxl: Document 1 ", StringComparison.Ordinal) || line.StartsWith("Stopped by a FormatException", StringComparison.Ordinal));
+        Assert.DoesNotContain("Abernathy", string.Join('\n', log.Lines), StringComparison.Ordinal);
     }
 
     [Fact]
