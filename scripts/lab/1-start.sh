@@ -13,6 +13,7 @@ terraform -chdir=infra/lab apply -input=false -auto-approve
 # If the description is complete, there is nothing left to do the second time.
 terraform -chdir=infra/lab plan -input=false -detailed-exitcode
 
-until curl -sf 'http://127.0.0.1:9200/_cluster/health?wait_for_status=yellow&timeout=5s' > /dev/null; do sleep 1; done
+ready elasticsearch curl -sf 'http://127.0.0.1:9200/_cluster/health?wait_for_status=yellow&timeout=5s'
+ready sql-server docker exec sql-server /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$LAB_PASSWORD" -Q "SELECT 1"
 movingday prepare
 lab make "$old" "${1:-40000}" 7

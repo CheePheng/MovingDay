@@ -29,6 +29,16 @@ waiting() { sql "SELECT COUNT(*) FROM PackingList WHERE State = 'Waiting'"; }
 
 now() { date +%s%3N; }
 
+# Waits until a server answers: ready <container> <command that asks it>. Without an end, nobody would ever hear which one it was.
+ready() {
+  local server=$1 end=$((SECONDS + 150))
+  shift
+  until "$@" > /dev/null 2>&1; do
+    ((SECONDS < end)) || { echo "$server hasn't answered in 150 seconds. Its last words:"; docker logs --tail 25 "$server"; docker ps -a; return 1; }
+    sleep 1
+  done
+}
+
 # Waits until the movers have finished by themselves, and fails if one of them hasn't ended well.
 finish() {
   local mover code
