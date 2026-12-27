@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 
 file=$1
 shift
+mkdir -p "$(dirname "$file")"
 past=$(mktemp -d)
 git worktree add --quiet --detach "$past" "$1"
 
