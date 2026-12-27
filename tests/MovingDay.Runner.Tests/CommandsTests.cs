@@ -171,13 +171,13 @@ public sealed class CommandsTests : IDisposable
     }
 
     [Theory]
-    [InlineData("<item name='Day'><datetime>Mrs Abernathy owes RM 900</datetime></item>")] // no date
-    [InlineData("<item name='Fee'><number>Mrs Abernathy owes RM 900</number></item>")] // no number
-    [InlineData("<item name='Body'><richtext><par><doclink document='Mrs Abernathy owes RM 900'/></par></richtext></item>")] // no link, and nobody has thought of that
-    public async Task Not_even_an_error_quotes_a_record(string item)
+    [InlineData("</document>", "<item name='Day'><datetime>Mrs Abernathy owes RM 900</datetime></item></document>")] // no date
+    [InlineData("</document>", "<item name='Fee'><number>Mrs Abernathy owes RM 900</number></item></document>")] // no number
+    [InlineData("<richtext>", "<richtext><par><doclink document='Mrs Abernathy owes RM 900'/></par>")] // no link, and nobody has thought of that
+    public async Task Not_even_an_error_quotes_a_record(string there, string instead)
     {
         using var export = new StreamReader(office.Export().Boxes[0].Open());
-        var strange = (await export.ReadToEndAsync(Stop)).Replace("</document>", $"{item}</document>", StringComparison.Ordinal);
+        var strange = (await export.ReadToEndAsync(Stop)).Replace(there, instead, StringComparison.Ordinal);
         Box box = new("records-01.dxl", () => new MemoryStream(Encoding.UTF8.GetBytes(strange)));
 
         Assert.NotEqual(0, await Commands().RunAsync(it => it.MoveAsync(old with { Boxes = [box] }, workers: 1, Stop)));
