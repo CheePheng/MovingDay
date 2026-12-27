@@ -224,8 +224,21 @@ sealed partial class OldSide
     string Body()
     {
         var flat = new Flat();
-        if (items.TryGetValue("Body", out var body) && body.Element(Dxl + "richtext") is { } text && used.Add(body)) Blocks(flat, text);
+        if (items.TryGetValue("Body", out var body) && body.Element(Dxl + "richtext") is { } text && used.Add(body))
+        {
+            Blocks(flat, text);
+            foreach (var saying in text.Descendants().SelectMany(Sayings)) Agreed("Body", saying);
+        }
+
         return flat.ToString();
+    }
+
+    /// <summary>What stands in the attributes and isn't about looks: who sees a paragraph, whether a box has a tick, and what a tab is called.</summary>
+    static IEnumerable<string> Sayings(XElement element)
+    {
+        if ((string?)element.Attribute("hide") is { } hidden) yield return $"hide={hidden}";
+        if ((string?)element.Attribute("list") is "check" or "uncheck") yield return $"list={(string?)element.Attribute("list")}";
+        if ((string?)element.Attribute("tablabel") is { } tab) yield return $"tablabel={tab}";
     }
 
     void Blocks(Flat flat, XElement parent)

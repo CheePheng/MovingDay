@@ -30,7 +30,11 @@ public sealed class RichText
         this.files = files;
         lists = text.Descendants().Where(element => element.Name.LocalName == "pardef" && element.Attribute("list") is not null)
             .ToDictionary(element => Attribute(element, "id"), element => Attribute(element, "list") == "number" ? "ol" : "ul");
+        unknown.AddRange(text.Descendants().Attributes().Where(IsMoreThanLayout).Select(attribute => $"{attribute.Name.LocalName}={attribute.Value}"));
     }
+
+    /// <summary>A paragraph that not everybody was shown, a box in a list with or without a tick, and the name of a tab. Other attributes only say how something looks.</summary>
+    static bool IsMoreThanLayout(XAttribute attribute) => (attribute.Name.LocalName, attribute.Value) is ("hide", _) or ("list", "check" or "uncheck") or ("tablabel", _);
 
     public static MovedText Convert(XElement text, IReadOnlyList<NotesFile> files)
     {
