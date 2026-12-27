@@ -83,6 +83,45 @@ public sealed class CommandsTests : IDisposable
     }
 
     [Fact]
+    public async Task When_the_new_home_goes_off_a_mover_still_tells_what_it_has_seen_itself()
+    {
+        var off = new TaskCompletionSource();
+        var shaky = new ShakyHome(home, call =>
+        {
+            if (call == "before save") off.TrySetResult();
+            return off.Task.IsCompleted ? throw new NotReachableException("The server is switched off.") : Task.CompletedTask;
+        });
+        var numbers = new RunnerMetrics(shaky);
+
+        // Prometheus was here just before the list came. When it comes again, nobody answers any more.
+        Assert.Contains("movingday_packing_list{state=\"waiting\"} 0\n", await numbers.TextAsync(Stop));
+        await WhileItMovesAsync(shaky, numbers, async () =>
+        {
+            await off.Task.WaitAsync(Stop);
+            Assert.Contains("movingday_packing_list{state=\"waiting\"} 312\n", await numbers.TextAsync(Stop));
+        });
+    }
+
+    [Fact]
+    public async Task A_mover_that_has_never_got_an_answer_says_that_everything_waits()
+    {
+        var calls = 0;
+        var askedAgain = new TaskCompletionSource();
+        var shaky = new ShakyHome(home, _ =>
+        {
+            if (++calls == 2) askedAgain.TrySetResult();
+            throw new NotReachableException("The server is switched off.");
+        });
+        var numbers = new RunnerMetrics(shaky);
+
+        await WhileItMovesAsync(shaky, numbers, async () =>
+        {
+            await askedAgain.Task.WaitAsync(Stop);
+            Assert.Contains("movingday_packing_list{state=\"waiting\"} 312\n", await numbers.TextAsync(Stop));
+        });
+    }
+
+    [Fact]
     public async Task Every_mover_begins_with_another_box()
     {
         var first = new HashSet<string>();
@@ -173,6 +212,16 @@ public sealed class CommandsTests : IDisposable
     }
 
     Commands Commands(INewHome? to = null) => new(to ?? home, metrics, log);
+
+    /// <summary>Looks at a mover that never comes to an end by itself, and then stops it.</summary>
+    async Task WhileItMovesAsync(INewHome to, RunnerMetrics numbers, Func<Task> look)
+    {
+        using var enough = CancellationTokenSource.CreateLinkedTokenSource(Stop);
+        var move = new Commands(to, numbers, log).MoveAsync(old, [], workers: 1, enough.Token);
+        await look();
+        await enough.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => move);
+    }
 
     async Task<JsonElement> ReportAsync() => JsonDocument.Parse(await File.ReadAllTextAsync(Report, Stop)).RootElement;
 }
