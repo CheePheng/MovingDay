@@ -1,3 +1,4 @@
+using System.Text;
 using MovingDay.Homes;
 using MovingDay.Moving;
 using MovingDay.Notes;
@@ -99,7 +100,7 @@ public class MoverTests
     }
 
     [Fact]
-    public async Task It_looks_at_the_packing_list_again_before_every_box()
+    public async Task It_looks_at_the_packing_list_again_after_every_box_in_which_it_had_work()
     {
         // Several movers work at the same time, and none knows of the others. While this one unpacks its first box, another one does the second.
         var home = new MemoryHome();
@@ -115,6 +116,35 @@ public class MoverTests
 
         Assert.Equal((2, true), (result.Moved, result.IsComplete));
         Assert.Equal(2, calls.Count(call => call == "before save"));
+    }
+
+    [Fact]
+    public async Task A_mover_that_starts_again_soon_gets_to_what_still_waits()
+    {
+        // Somebody may kill it every few seconds. If it lost a second with every box in which there is nothing left to do, it would never
+        // get to the last one, and the move would stand still.
+        var home = new MemoryHome();
+        var office = OfficeOf([.. Enumerable.Range(1, 9).Select(number => Letter(number)), Permit(10, "31.02.2001"), Letter(11)]);
+        await MoveAsync(home, office with { Boxes = [.. office.Boxes.Take(5)] });
+        var calls = new List<string>();
+
+        var result = await MoveAsync(new ShakyHome(home, call => { calls.Add(call); return Task.CompletedTask; }), office);
+
+        Assert.Equal((1, Id(10)), (result.Moved, Assert.Single(result.Held).Id));
+        Assert.Equal(["before read", "after read", "before hold", "after hold", "before save"], calls.Take(5));
+    }
+
+    [Fact]
+    public async Task What_has_moved_is_not_unpacked_again()
+    {
+        var home = new MemoryHome();
+        await MoveAsync(home, Office());
+        var unreadable = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(Bytes([Letter(1), Letter(2)])).Replace("<datetime>", "<datetime>soon", StringComparison.Ordinal));
+
+        var office = Office();
+        var result = await MoveAsync(home, office with { Boxes = [new Box("box 1", () => new MemoryStream(unreadable)), office.Boxes[1]] });
+
+        Assert.Empty(result.DamagedBoxes);
     }
 
     [Fact]
