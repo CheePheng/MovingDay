@@ -1,10 +1,10 @@
 {
-  "at": "2026-12-27T11:03:52.232Z",
-  "commit": "fa06ee6453738b4db1a00596b3827bbb27415f34",
-  "run": "https://github.com/CheePheng/MovingDay/actions/runs/52097806876",
+  "at": "2026-12-27T13:19:10.519Z",
+  "commit": "87a9bc012e63255b81dd2565854b692157603722",
+  "run": "https://github.com/CheePheng/MovingDay/actions/runs/52113419383",
   "saturday": {
-    "kills": 95,
-    "seconds": 284.754,
+    "kills": 82,
+    "seconds": 252.113,
     "check": {
       "complete": false,
       "records": 39548,
@@ -15,74 +15,74 @@
       "extra": 0,
       "held": 452,
       "notCompared": 0,
-      "seconds": 17.4
+      "seconds": 13.1
     }
   },
   "interrupted": {
-    "records": 49,
+    "records": 47,
     "example": {
-      "record": "77457b81-7f69-3e99-bb77-ac9128459155",
+      "record": "558b12eb-8f9f-c6fb-6c36-0619fd29c89a",
       "steps": [
         {
-          "at": 1798369205046,
-          "who": "mover-3",
+          "at": 1798377277990,
+          "who": "mover-1",
           "what": "stores its file"
         },
         {
-          "at": 1798369205230,
-          "who": "mover-3",
+          "at": 1798377278172,
+          "who": "mover-1",
           "what": "is killed"
         },
         {
-          "at": 1798369205944,
-          "who": "mover-2",
+          "at": 1798377278713,
+          "who": "mover-3",
           "what": "stores the file again"
         },
         {
-          "at": 1798369206329,
-          "who": "mover-2",
+          "at": 1798377279065,
+          "who": "mover-3",
           "what": "saves the record and ticks it off"
         }
       ]
     }
   },
   "sunday": {
-    "alarmAfter": 21.7,
-    "offFor": 33.3,
-    "movesAgainAfter": 5.5,
+    "alarmAfter": 10.8,
+    "offFor": 22.7,
+    "movesAgainAfter": 5.4,
     "timeline": [
       {
-        "at": 1798369273441,
+        "at": 1798377417438,
         "what": "Three movers start"
       },
       {
-        "at": 1798369284332,
+        "at": 1798377425195,
         "what": "The database loses its power"
       },
       {
-        "at": 1798369289481,
+        "at": 1798377430159,
         "what": "The first mover notices that it gets no answer"
       },
       {
-        "at": 1798369305989,
+        "at": 1798377435990,
         "what": "The alarm rings",
-        "says": "No record has moved for 20 seconds, and 4758 still wait.",
-        "cause": "The new home doesn't answer to: save"
+        "says": "No record has moved for 20 seconds, and 5000 still wait.",
+        "cause": "The new home doesn't answer to: packing list"
       },
       {
-        "at": 1798369317652,
+        "at": 1798377447853,
         "what": "The database has power again"
       },
       {
-        "at": 1798369323200,
+        "at": 1798377453272,
         "what": "The first record moves again, by itself"
       },
       {
-        "at": 1798369330993,
+        "at": 1798377455993,
         "what": "The alarm is over"
       },
       {
-        "at": 1798369348033,
+        "at": 1798377480299,
         "what": "Everything has moved"
       }
     ],
@@ -96,7 +96,7 @@
       "extra": 0,
       "held": 0,
       "notCompared": 0,
-      "seconds": 17.4
+      "seconds": 13.6
     }
   },
   "accidents": {
@@ -117,26 +117,26 @@
     "extra": 0,
     "held": 0,
     "notCompared": 0,
-    "seconds": 16.8
+    "seconds": 13.3
   },
-  "tests": 398,
+  "tests": 402,
   "history": {
     "replay": {
-      "behaviours": 49,
-      "proven": 49,
+      "behaviours": 50,
+      "proven": 50,
       "notProven": []
     },
     "dora": {
-      "deployments": 2,
-      "changes": 39,
-      "leadTimeMinutes": 72.76666666666667,
-      "minutesBetweenDeployments": 98.83333333333333,
+      "deployments": 3,
+      "changes": 40,
+      "leadTimeMinutes": 72.00833333333333,
+      "minutesBetweenDeployments": 57.25,
       "recoveryMinutes": 98.83333333333333,
       "failed": 1,
-      "changeFailRate": 0.5,
-      "reworkRate": 0.5
+      "changeFailRate": 0.3333333333333333,
+      "reworkRate": 0.3333333333333333
     },
     "since": "2026-12-27T09:11:55Z",
-    "until": "2026-12-27T10:50:45Z"
+    "until": "2026-12-27T11:06:25Z"
   }
 }
