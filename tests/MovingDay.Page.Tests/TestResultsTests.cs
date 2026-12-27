@@ -90,6 +90,7 @@ public class TestResultsTests : BunitContext
         Assert.Contains("0 of 4", page);
         Assert.Contains("1 of 4", page);
         Assert.Contains("none so far", page);
+        Assert.Contains("from 28 December 2026 to 29 December 2026", page);
     }
 
     [Fact]
