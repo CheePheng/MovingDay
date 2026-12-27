@@ -31,6 +31,12 @@ public sealed class AzureHome : INewHome
     /// <summary>What SQL Server says when a value doesn't fit into its column: a number is too big, a text too long, or something has to be there and isn't.</summary>
     static readonly HashSet<int> Refusals = [220, 515, 547, 2628, 8115, 8152];
 
+    /// <summary>
+    /// A call that takes more than ten seconds counts as unanswered. In one piece, a big file on a slow line would never arrive, however
+    /// often it is sent.
+    /// </summary>
+    const int PartSize = 4 << 20;
+
     readonly AzureAddress address;
     readonly DbContextOptions<HarbourDb> options;
     readonly BlobContainerClient files;
@@ -92,7 +98,11 @@ public sealed class AzureHome : INewHome
     public Task StoreAsync(string sha256, ReadOnlyMemory<byte> content, CancellationToken stop) => ReachAsync(async () =>
     {
         // The storage computes the checksum of what arrives, and refuses a file that was damaged on its way.
-        var careful = new BlobUploadOptions { TransferValidation = new UploadTransferValidationOptions { ChecksumAlgorithm = StorageChecksumAlgorithm.MD5 } };
+        var careful = new BlobUploadOptions
+        {
+            TransferValidation = new UploadTransferValidationOptions { ChecksumAlgorithm = StorageChecksumAlgorithm.MD5 },
+            TransferOptions = new StorageTransferOptions { InitialTransferSize = PartSize, MaximumTransferSize = PartSize, MaximumConcurrency = 1 },
+        };
         return await files.GetBlobClient(sha256).UploadAsync(BinaryData.FromBytes(content), careful, stop).ConfigureAwait(false);
     }, stop);
 
