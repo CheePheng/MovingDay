@@ -6,6 +6,10 @@ cd "$(dirname "$0")/.."
 file=$1
 shift
 mkdir -p "$(dirname "$file")"
+
+# Half of these commits are meant to fail. GitHub mustn't list what the compiler said back then as errors of this run.
+echo "::remove-matcher owner=csc::"
+
 past=$(mktemp -d)
 git worktree add --quiet --detach "$past" "$1"
 
