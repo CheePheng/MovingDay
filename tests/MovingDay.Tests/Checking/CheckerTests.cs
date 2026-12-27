@@ -244,6 +244,30 @@ public class CheckerTests
         Assert.Equal(["Record", "File plan.wpd"], Names(await Checker.CheckAsync(office, home, Stop)));
     }
 
+    [Fact]
+    public async Task A_file_that_the_export_has_left_out_does_not_go_unnoticed()
+    {
+        // The old server's list says how many files each record has.
+        var (home, office) = await MovedAsync(Documents);
+        var list = office.List.Select(line => line with { Files = line.Files + (line.Id == Id(6) ? 1 : 0) });
+
+        Assert.Equal(["Files on the list"], Names(await Checker.CheckAsync(office with { List = [.. list] }, home, Stop)));
+    }
+
+    [Fact]
+    public async Task A_file_of_which_only_the_name_is_left_needs_somebody_who_agreed()
+    {
+        const string nameOnly = "<item name='$FILE'><object><file name='plan.wpd'/></object></item>";
+        var (asking, office) = await MovedAsync(nameOnly);
+        Assert.Equal([Old.Id], (await Checker.CheckAsync(office, asking, Stop)).Held);
+
+        var (home, _) = await MovedAsync(nameOnly, new Answer(Old.Id, "File plan.wpd", "Leave it out", "Rosa", default));
+        Assert.True((await Checker.CheckAsync(office, home, Stop)).IsComplete);
+
+        await home.ChangeAsync((await home.FindAsync(Old.Id, Stop))! with { Decisions = [] }, Stop);
+        Assert.Equal(["File plan.wpd"], Names(await Checker.CheckAsync(office, home, Stop)));
+    }
+
     [Theory]
     [InlineData("<par>Cost: <run><font style='strikethrough'/>RM 300</run></par>", "<p>Cost: RM 300</p>")]
     [InlineData("<par>one</par><par>two</par>", "<p>onetwo</p>")]

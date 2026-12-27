@@ -1,3 +1,4 @@
+using System.Text;
 using MovingDay.Homes;
 using MovingDay.Moving;
 using MovingDay.Notes;
@@ -9,13 +10,27 @@ namespace MovingDay.Tests;
 static class SmallOffice
 {
     /// <summary>A new home into which these documents have moved.</summary>
-    public static async Task<(MemoryHome, OldOffice)> MovedAsync(NotesDocument[] documents, params Answer[] answers)
+    public static Task<(MemoryHome, OldOffice)> MovedAsync(NotesDocument[] documents, params Answer[] answers)
     {
         var export = new MemoryStream();
         DxlWriter.Write(documents, export);
+        return MovedAsync(documents, export.ToArray(), answers);
+    }
+
+    /// <summary>The same with a letter that also holds something that our own writer never writes, but Notes does.</summary>
+    public static Task<(MemoryHome, OldOffice)> MovedAsync(string item, params Answer[] answers)
+    {
+        var export = new MemoryStream();
+        DxlWriter.Write([Old.Document("Letter")], export);
+        var bytes = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(export.ToArray()).Replace("</document>", $"{item}</document>", StringComparison.Ordinal));
+        return MovedAsync([.. DxlReader.Read(new MemoryStream(bytes))], bytes, answers);
+    }
+
+    static async Task<(MemoryHome, OldOffice)> MovedAsync(NotesDocument[] documents, byte[] export, Answer[] answers)
+    {
         var office = new OldOffice(
             [.. documents.Select(document => new ListedRecord(document.Id, document.Version, document.Form, document.Files.Count, document.IsConflict ? document.Parent : null))],
-            [new Box("box", () => new MemoryStream(export.ToArray()))]);
+            [new Box("box", () => new MemoryStream(export))]);
         var home = new MemoryHome();
         await new Mover(home, new Patience(), answers).MoveAsync(office, workers: 1, TestContext.Current.CancellationToken);
         return (home, office);
