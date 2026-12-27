@@ -34,10 +34,10 @@ public sealed class AzureHome : INewHome
 
     public AzureHome(AzureAddress address)
     {
-        this.address = address;
-        options = new DbContextOptionsBuilder<HarbourDb>().UseSqlServer(address.Sql).Options;
-
-        // The mover has its own patience. If the client waited, too, nobody would know for how long.
+        // The mover has its own patience. If the clients waited, too, nobody would know for how long. SQL Server's client would even repeat
+        // its last error for up to a minute, without asking the server.
+        this.address = address with { Sql = new SqlConnectionStringBuilder(address.Sql) { PoolBlockingPeriod = PoolBlockingPeriod.NeverBlock }.ConnectionString };
+        options = new DbContextOptionsBuilder<HarbourDb>().UseSqlServer(this.address.Sql).Options;
         files = StorageAccount.Container(address.Files, address.Container, new BlobClientOptions { Retry = { MaxRetries = 0, NetworkTimeout = TimeSpan.FromSeconds(10), Mode = RetryMode.Fixed } });
     }
 
