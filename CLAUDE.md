@@ -9,7 +9,8 @@ project. Status, decisions and what is next: `TASKS.md`. Keep it up to date as y
 
 - **Test first.** Every behaviour is two commits: `Test: …`, which fails, then `Code: …`, which passes. Run the test and see it fail
   before you commit it. GitHub replays the whole history, so never squash, amend or reorder commits. Work that has no test of its own
-  (texts, styles, settings) starts with neither word.
+  (texts, styles, settings) starts with neither word. A repair of something that visitors have already seen starts with `Fix: …`, with a
+  test before it if it has one: the release before it then counts as a failed one.
 - **Straight to main**, in small commits. Every push that passes goes online by itself.
 - No real companies or people in code, copy or data. Port Otter Harbour Office, its records and its staff are invented, and the page
   says so. Lotus Notes, Azure and SQL Server are named only as the technology they are.
