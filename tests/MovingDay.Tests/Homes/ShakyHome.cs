@@ -28,6 +28,8 @@ sealed class ShakyHome(INewHome home, Func<string, Task> around, Action<IReadOnl
 
     public Task<IReadOnlyDictionary<Guid, PackingLine>> PackingListAsync(CancellationToken stop) => Around("read", () => home.PackingListAsync(stop));
 
+    public Task<IReadOnlyDictionary<PackingState, int>> CountAsync(CancellationToken stop) => Around("count", () => home.CountAsync(stop));
+
     public Task<StoredRecord?> FindAsync(Guid record, CancellationToken stop) => home.FindAsync(record, stop);
 
     public IAsyncEnumerable<StoredRecord> AllAsync(CancellationToken stop) => home.AllAsync(stop);

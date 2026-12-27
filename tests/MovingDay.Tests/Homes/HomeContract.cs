@@ -185,6 +185,20 @@ public abstract class HomeContract
     }
 
     [Fact]
+    public async Task It_counts_how_many_records_wait_and_how_many_have_moved()
+    {
+        var home = await EmptyAsync();
+        Assert.Equal(0, (await home.CountAsync(Stop)).Values.Sum());
+
+        await home.ListAsync([Listed(First), Listed(Second), Listed(Guid.NewGuid()), Listed(Guid.NewGuid())], Stop);
+        await home.SaveAsync(With(new Letter()), Stop);
+        await home.HoldAsync(Second, 3, [new(Second, "DateSent", "31.02.2012", Why.UnclearDate)], Stop);
+
+        var count = await home.CountAsync(Stop);
+        Assert.Equal((2, 1, 1), (count[PackingState.Waiting], count[PackingState.Moved], count[PackingState.Held]));
+    }
+
+    [Fact]
     public async Task A_damaged_copy_can_be_moved_again()
     {
         var home = await EmptyAsync();

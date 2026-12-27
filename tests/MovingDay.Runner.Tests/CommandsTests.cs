@@ -11,11 +11,15 @@ public sealed class CommandsTests : IDisposable
     readonly string folder = Directory.CreateTempSubdirectory("movingday-").FullName;
     readonly InventedOffice office = InventedOffice.Small(); // 312 records with 117 files, and 5 records that need an answer
     readonly MemoryHome home = new();
-    readonly RunnerMetrics metrics = new();
+    readonly RunnerMetrics metrics;
     readonly Notebook log = new();
     readonly OldOffice old;
 
-    public CommandsTests() => old = office.Export(recordsInABox: 40);
+    public CommandsTests()
+    {
+        old = office.Export(recordsInABox: 40);
+        metrics = new(home);
+    }
 
     static CancellationToken Stop => TestContext.Current.CancellationToken;
 
@@ -49,13 +53,43 @@ public sealed class CommandsTests : IDisposable
     }
 
     [Fact]
+    public async Task Whoever_fetches_the_numbers_gets_the_packing_list_as_it_is_at_that_moment()
+    {
+        await home.ListAsync(old.List, Stop);
+        Assert.Contains("movingday_packing_list{state=\"waiting\"} 312\n", await metrics.TextAsync(Stop));
+
+        // Another mover empties a box and is gone. This one hasn't moved anything, but it knows.
+        await new Mover(home, new Patience()).MoveAsync(old with { Boxes = [old.Boxes[0]] }, workers: 1, Stop);
+
+        var numbers = await metrics.TextAsync(Stop);
+        Assert.Contains("movingday_packing_list{state=\"waiting\"} 272\n", numbers);
+        Assert.Contains("movingday_records_total{result=\"moved\"} 0\n", numbers);
+    }
+
+    [Theory]
+    [InlineData("refuses")]
+    [InlineData("says nothing")]
+    public async Task When_the_new_home_is_off_the_numbers_still_come_with_the_last_known_list(string home_that)
+    {
+        Func<Task> answer = () => Task.CompletedTask;
+        var numbers = new RunnerMetrics(new ShakyHome(home, _ => answer()));
+        await home.ListAsync(old.List, Stop);
+        await numbers.TextAsync(Stop);
+
+        answer = home_that == "refuses" ? () => throw new NotReachableException("The server is switched off.") : () => Task.Delay(Timeout.Infinite, Stop);
+
+        // Prometheus waits for five seconds. After that it would get no numbers at all.
+        Assert.Contains("movingday_packing_list{state=\"waiting\"} 312\n", await numbers.TextAsync(Stop).WaitAsync(TimeSpan.FromSeconds(4), Stop));
+    }
+
+    [Fact]
     public async Task Every_mover_begins_with_another_box()
     {
         var first = new HashSet<string>();
         for (var seed = 0; seed < 8; seed++)
         {
             log.Lines.Clear();
-            await new Commands(new MemoryHome(), new RunnerMetrics(), log, new Random(seed)).MoveAsync(old, [], workers: 1, Stop);
+            await new Commands(new MemoryHome(), new RunnerMetrics(new MemoryHome()), log, new Random(seed)).MoveAsync(old, [], workers: 1, Stop);
             var opened = log.Lines.Where(line => line.StartsWith("Opens ", StringComparison.Ordinal)).ToList();
             Assert.Equal(8, opened.Distinct().Count());
             first.Add(opened[0]);
