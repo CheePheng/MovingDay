@@ -52,6 +52,15 @@ public class DoraTests
     }
 
     [Fact]
+    public void What_only_visitors_could_notice_counts_against_the_release_before_its_repair()
+    {
+        // The visit right after the release of 15 past had found nothing. The repair is online at 35 past.
+        var dora = Dora.Of([Change(0), Change(10), Change(30, "Fix: 116 files have arrived")], [Online(0, 5), Online(10, 15), Online(30, 35)]);
+
+        Assert.Equal((1, 20), (dora.Failed, dora.RecoveryMinutes));
+    }
+
+    [Fact]
     public void Without_incidents_there_is_no_time_of_recovery()
     {
         var dora = Dora.Of([Change(0), Change(10)], [Online(0, 5), Online(10, 15)]);
