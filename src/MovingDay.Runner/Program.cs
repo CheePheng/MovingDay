@@ -31,8 +31,8 @@ using var sigint = PosixSignalRegistration.Create(PosixSignal.SIGINT, LetGo);
 
 using var logs = LoggerFactory.Create(logging => logging.AddJsonConsole(console => (console.UseUtcTimestamp, console.TimestampFormat) = (true, "yyyy-MM-dd'T'HH:mm:ss.fff'Z'")));
 var log = logs.CreateLogger("movingday");
-var metrics = new RunnerMetrics();
 var home = new AzureHome(new AzureAddress(Setting("SQL"), Setting("FILES"), Setting("CONTAINER", "files")));
+var metrics = new RunnerMetrics(home);
 var commands = new Commands(home, metrics, log);
 switch (args)
 {

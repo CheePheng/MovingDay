@@ -7,23 +7,30 @@ namespace MovingDay.Runner;
 /// <summary>The numbers that Prometheus comes to fetch.</summary>
 public sealed class RunnerMetrics
 {
+    /// <summary>Prometheus gives up after five seconds, and would then get no numbers at all.</summary>
+    static readonly TimeSpan Patience = TimeSpan.FromSeconds(2);
+
     readonly CollectorRegistry registry = Metrics.NewCustomRegistry();
     readonly Counter records;
     readonly Counter files;
     readonly Gauge packingList;
     readonly Histogram calls;
 
-    public RunnerMetrics()
+    /// <param name="home">Its packing list is counted anew each time somebody fetches the numbers.</param>
+    public RunnerMetrics(INewHome home)
     {
         DotNetStats.Register(registry);
         var make = Metrics.WithCustomRegistry(registry);
         records = make.CreateCounter("movingday_records_total", "Records that this mover has dealt with.", "result");
         files = make.CreateCounter("movingday_files_total", "Files that this mover has stored.");
-        packingList = make.CreateGauge("movingday_packing_list", "Records on the packing list, when this mover last looked.", "state");
+        packingList = make.CreateGauge("movingday_packing_list", "Records on the packing list at this moment. Every mover says the same, because it asks the new home.", "state");
         calls = make.CreateHistogram("movingday_call_seconds", "How long the new home took to answer.", ["call", "outcome"], new HistogramConfiguration { Buckets = Histogram.ExponentialBuckets(0.001, 2, 15) });
 
         // A number that is only there after the first time can't be seen to rise.
         foreach (var step in new[] { MoverStep.Moved, MoverStep.AlreadyThere, MoverStep.Held }) records.WithLabels(Name(step));
+
+        // What a mover has counted itself dies with it. The packing list doesn't, so this is the number that the alarm trusts.
+        registry.AddBeforeCollectCallback(stop => LookAtAsync(home, stop));
     }
 
     public static string Name(MoverStep step) => step switch
@@ -43,10 +50,19 @@ public sealed class RunnerMetrics
 
     public void Call(string call, bool answered, TimeSpan time) => calls.WithLabels(call, answered ? "answer" : "no answer").Observe(time.TotalSeconds);
 
-    public void PackingList(IEnumerable<PackingLine> lines)
+    async Task LookAtAsync(INewHome home, CancellationToken stop)
     {
-        var states = lines.CountBy(line => line.State).ToDictionary();
-        foreach (var state in Enum.GetValues<PackingState>()) packingList.WithLabels($"{state}".ToLowerInvariant()).Set(states.GetValueOrDefault(state));
+        using var soon = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        soon.CancelAfter(Patience);
+        try
+        {
+            var count = await home.CountAsync(soon.Token).WaitAsync(soon.Token).ConfigureAwait(false);
+            foreach (var state in Enum.GetValues<PackingState>()) packingList.WithLabels($"{state}".ToLowerInvariant()).Set(count.GetValueOrDefault(state));
+        }
+        catch (Exception error) when (error is NotReachableException or OperationCanceledException)
+        {
+            // The last known numbers stay. They don't change any more, and that is what the alarm looks for.
+        }
     }
 
     /// <summary>Lets Prometheus in, at /metrics.</summary>

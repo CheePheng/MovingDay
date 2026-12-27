@@ -15,6 +15,10 @@ public interface INewHome
 
     Task<IReadOnlyDictionary<Guid, PackingLine>> PackingListAsync(CancellationToken stop);
 
+    /// <summary>How many records there are in each state. A home that can count without handing out its whole list does it in its own way.</summary>
+    async Task<IReadOnlyDictionary<PackingState, int>> CountAsync(CancellationToken stop) =>
+        (await PackingListAsync(stop).ConfigureAwait(false)).Values.CountBy(line => line.State).ToDictionary();
+
     /// <summary>Stores what is in a file, under its hash. It is written even if it is there already, so storing it again also repairs it.</summary>
     Task StoreAsync(string sha256, ReadOnlyMemory<byte> content, CancellationToken stop);
 

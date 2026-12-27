@@ -69,14 +69,14 @@ public sealed class CommandsTests : IDisposable
     [Theory]
     [InlineData("refuses")]
     [InlineData("says nothing")]
-    public async Task When_the_new_home_is_off_the_numbers_still_come_with_the_last_known_list(string home_that)
+    public async Task When_the_new_home_is_off_the_numbers_still_come_with_the_last_known_list(string server)
     {
         Func<Task> answer = () => Task.CompletedTask;
         var numbers = new RunnerMetrics(new ShakyHome(home, _ => answer()));
         await home.ListAsync(old.List, Stop);
         await numbers.TextAsync(Stop);
 
-        answer = home_that == "refuses" ? () => throw new NotReachableException("The server is switched off.") : () => Task.Delay(Timeout.Infinite, Stop);
+        answer = server == "refuses" ? () => throw new NotReachableException("The server is switched off.") : () => Task.Delay(Timeout.Infinite, Stop);
 
         // Prometheus waits for five seconds. After that it would get no numbers at all.
         Assert.Contains("movingday_packing_list{state=\"waiting\"} 312\n", await numbers.TextAsync(Stop).WaitAsync(TimeSpan.FromSeconds(4), Stop));

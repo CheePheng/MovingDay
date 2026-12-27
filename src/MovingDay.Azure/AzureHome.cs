@@ -80,6 +80,12 @@ public sealed class AzureHome : INewHome
         return await db.PackingList.AsNoTracking().ToDictionaryAsync(row => row.Id, row => row.Line(), stop).ConfigureAwait(false);
     }, stop);
 
+    public Task<IReadOnlyDictionary<PackingState, int>> CountAsync(CancellationToken stop) => ReachAsync<IReadOnlyDictionary<PackingState, int>>(async () =>
+    {
+        await using var db = Open();
+        return await db.PackingList.GroupBy(row => row.State).Select(rows => new { State = rows.Key, Count = rows.Count() }).ToDictionaryAsync(rows => rows.State, rows => rows.Count, stop).ConfigureAwait(false);
+    }, stop);
+
     public Task StoreAsync(string sha256, ReadOnlyMemory<byte> content, CancellationToken stop) => ReachAsync(async () =>
     {
         // The storage computes the checksum of what arrives, and refuses a file that was damaged on its way.
