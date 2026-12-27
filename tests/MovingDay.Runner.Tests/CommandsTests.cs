@@ -183,6 +183,17 @@ public sealed class CommandsTests : IDisposable
     }
 
     [Fact]
+    public async Task A_record_that_the_new_home_refuses_ends_with_an_error_after_the_others_have_moved()
+    {
+        var refused = office.Records[7].Document.Id;
+
+        Assert.Equal(1, await Commands(new ShakyHome(home, _ => Task.CompletedTask, refused: refused)).MoveAsync(Answered, workers: 4, Stop));
+
+        Assert.Equal($"Refused: {refused}, error 2628", Assert.Single(log.Lines, line => line.StartsWith("Refused", StringComparison.Ordinal)));
+        Assert.Contains("movingday_packing_list{state=\"moved\"} 311\n", await metrics.TextAsync(Stop));
+    }
+
+    [Fact]
     public async Task The_check_counts_everything_and_says_whether_the_old_server_can_go()
     {
         await Commands().MoveAsync(Answered, workers: 4, Stop);

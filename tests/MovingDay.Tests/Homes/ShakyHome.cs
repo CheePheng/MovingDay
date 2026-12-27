@@ -9,7 +9,8 @@ sealed class PowerCutException : Exception;
 
 /// <summary>A new home for tests. Before and after every call that changes something, the test may let something go wrong.</summary>
 /// <param name="listed">Hears which lines are sent for the packing list.</param>
-sealed class ShakyHome(INewHome home, Func<string, Task> around, Action<IReadOnlyCollection<ListedRecord>>? listed = null) : INewHome
+/// <param name="refused">A record that it doesn't take, because one of its texts is too long for the table.</param>
+sealed class ShakyHome(INewHome home, Func<string, Task> around, Action<IReadOnlyCollection<ListedRecord>>? listed = null, Guid? refused = null) : INewHome
 {
     public Task ListAsync(IReadOnlyCollection<ListedRecord> records, CancellationToken stop) => Around("list", async () =>
     {
@@ -20,7 +21,7 @@ sealed class ShakyHome(INewHome home, Func<string, Task> around, Action<IReadOnl
 
     public Task StoreAsync(string sha256, ReadOnlyMemory<byte> content, CancellationToken stop) => Around("store", async () => { await home.StoreAsync(sha256, content, stop); return true; });
 
-    public Task<bool> SaveAsync(OfficeRecord record, CancellationToken stop) => Around("save", () => home.SaveAsync(record, stop));
+    public Task<bool> SaveAsync(OfficeRecord record, CancellationToken stop) => Around("save", () => record.Id == refused ? throw new RefusedException(2628) : home.SaveAsync(record, stop));
 
     public Task HoldAsync(Guid record, int version, IReadOnlyList<Question> questions, CancellationToken stop) => Around("hold", async () => { await home.HoldAsync(record, version, questions, stop); return true; });
 

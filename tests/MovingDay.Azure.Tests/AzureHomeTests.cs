@@ -83,13 +83,14 @@ public sealed class AzureHomeTests : HomeContract, IAsyncDisposable
     }
 
     [Fact]
-    public async Task A_text_that_is_too_long_stops_the_move_instead_of_being_cut()
+    public async Task A_text_that_is_too_long_is_refused_instead_of_being_cut()
     {
         var home = await servers.NewHomeAsync();
         var letter = new Letter { Id = Guid.NewGuid(), Version = 1, Title = new string('x', 5000) };
         await home.ListAsync([new ListedRecord(letter.Id, 1, "Letter", 0)], Stop);
 
-        await Assert.ThrowsAnyAsync<Exception>(() => home.SaveAsync(letter, Stop));
+        // The server's own words would quote the text.
+        Assert.Equal("error 2628", (await Assert.ThrowsAsync<RefusedException>(() => home.SaveAsync(letter, Stop))).Message);
         Assert.Null(await home.FindAsync(letter.Id, Stop));
         Assert.Equal(PackingState.Waiting, (await home.PackingListAsync(Stop))[letter.Id].State);
     }

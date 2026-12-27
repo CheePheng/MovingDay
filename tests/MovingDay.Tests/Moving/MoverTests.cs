@@ -182,6 +182,21 @@ public class MoverTests
     }
 
     [Fact]
+    public async Task A_record_that_the_new_home_refuses_waits_and_the_others_move()
+    {
+        var home = new MemoryHome();
+
+        var first = await MoveAsync(new ShakyHome(home, _ => Task.CompletedTask, refused: Id(2)), Office());
+
+        Assert.Equal((3, false), (first.Moved, first.IsComplete));
+        Assert.Equal([new Question(Id(2), "Record", "error 2628", Why.Refused)], Assert.Single(first.Held).Questions);
+
+        // Somebody has made the column wider.
+        var second = await MoveAsync(home, Office());
+        Assert.Equal((1, true), (second.Moved, second.IsComplete));
+    }
+
+    [Fact]
     public async Task Two_versions_of_a_record_wait_together()
     {
         var home = new MemoryHome();
