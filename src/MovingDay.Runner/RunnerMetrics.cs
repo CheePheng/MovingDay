@@ -16,6 +16,9 @@ public sealed class RunnerMetrics
     readonly Gauge packingList;
     readonly Histogram calls;
 
+    /// <summary>How many records this mover wants to move, until it hears how many of them really wait. Then it is 0.</summary>
+    volatile int expected;
+
     /// <param name="home">Its packing list is counted anew each time somebody fetches the numbers.</param>
     public RunnerMetrics(INewHome home)
     {
@@ -23,7 +26,7 @@ public sealed class RunnerMetrics
         var make = Metrics.WithCustomRegistry(registry);
         records = make.CreateCounter("movingday_records_total", "Records that this mover has dealt with.", "result");
         files = make.CreateCounter("movingday_files_total", "Files that this mover has stored.");
-        packingList = make.CreateGauge("movingday_packing_list", "Records on the packing list at this moment. Every mover says the same, because it asks the new home.", "state");
+        packingList = make.CreateGauge("movingday_packing_list", "Records on the packing list. The mover asks the new home each time, and if it gets no answer, it tells what it has seen last.", "state");
         calls = make.CreateHistogram("movingday_call_seconds", "How long the new home took to answer.", ["call", "outcome"], new HistogramConfiguration { Buckets = Histogram.ExponentialBuckets(0.001, 2, 15) });
 
         // A number that is only there after the first time can't be seen to rise.
@@ -48,7 +51,21 @@ public sealed class RunnerMetrics
         else records.WithLabels(Name(step)).Inc();
     }
 
-    public void Call(string call, bool answered, TimeSpan time) => calls.WithLabels(call, answered ? "answer" : "no answer").Observe(time.TotalSeconds);
+    /// <summary>Says what this mover is about to do. If it never gets an answer, all of that still waits, as far as anybody knows.</summary>
+    public void Expect(int count) => expected = count;
+
+    public void Call(string call, bool answered, TimeSpan time)
+    {
+        calls.WithLabels(call, answered ? "answer" : "no answer").Observe(time.TotalSeconds);
+        if (!answered && expected > 0) Set(PackingState.Waiting, expected);
+    }
+
+    /// <summary>What somebody has seen on the packing list just now.</summary>
+    public void PackingList(IReadOnlyDictionary<PackingState, int> count)
+    {
+        expected = 0;
+        foreach (var state in Enum.GetValues<PackingState>()) Set(state, count.GetValueOrDefault(state));
+    }
 
     async Task LookAtAsync(INewHome home, CancellationToken stop)
     {
@@ -56,14 +73,15 @@ public sealed class RunnerMetrics
         soon.CancelAfter(Patience);
         try
         {
-            var count = await home.CountAsync(soon.Token).WaitAsync(soon.Token).ConfigureAwait(false);
-            foreach (var state in Enum.GetValues<PackingState>()) packingList.WithLabels($"{state}".ToLowerInvariant()).Set(count.GetValueOrDefault(state));
+            PackingList(await Task.Run(() => home.CountAsync(soon.Token), soon.Token).WaitAsync(soon.Token).ConfigureAwait(false));
         }
         catch (Exception error) when (error is NotReachableException or OperationCanceledException)
         {
             // The last known numbers stay. They don't change any more, and that is what the alarm looks for.
         }
     }
+
+    void Set(PackingState state, int count) => packingList.WithLabels($"{state}".ToLowerInvariant()).Set(count);
 
     /// <summary>Lets Prometheus in, at /metrics.</summary>
     public IDisposable Serve(int port) => new KestrelMetricServer(port, registry: registry).Start();

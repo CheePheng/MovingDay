@@ -11,7 +11,12 @@ sealed partial class WatchedHome(INewHome home, RunnerMetrics metrics, ILogger l
 {
     public Task ListAsync(IReadOnlyCollection<ListedRecord> records, CancellationToken stop) => WatchAsync("list", async () => { await home.ListAsync(records, stop).ConfigureAwait(false); return true; });
 
-    public Task<IReadOnlyDictionary<Guid, PackingLine>> PackingListAsync(CancellationToken stop) => WatchAsync("packing list", () => home.PackingListAsync(stop));
+    public async Task<IReadOnlyDictionary<Guid, PackingLine>> PackingListAsync(CancellationToken stop)
+    {
+        var packing = await WatchAsync("packing list", () => home.PackingListAsync(stop)).ConfigureAwait(false);
+        metrics.PackingList(packing.Values.CountBy(line => line.State).ToDictionary());
+        return packing;
+    }
 
     public Task<IReadOnlyDictionary<PackingState, int>> CountAsync(CancellationToken stop) => home.CountAsync(stop);
 
