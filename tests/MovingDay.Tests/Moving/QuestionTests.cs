@@ -49,6 +49,32 @@ public class QuestionTests
     }
 
     [Fact]
+    public void An_answer_about_other_words_is_no_answer()
+    {
+        // On Saturday the fee was “as agreed”, and Rosa said what that means. On Sunday somebody wrote something else there.
+        var permit = Old.Document("Permit", Of("Fee", "nothing, he paid with fish"));
+
+        Assert.Equal([new Question(Old.Id, "Fee", "nothing, he paid with fish", Why.UnclearAmount)], new Converter([Answer("Fee", "as agreed", "1250")]).Convert(permit).Questions);
+    }
+
+    [Fact]
+    public void Two_questions_about_the_same_text_get_an_answer_each()
+    {
+        var letter = Convert(Old.Document("Letter", Old.Body("<par>Look: <picture/> and <embeddedview/></par>")), Answer("Body", "picture", "Leave it out"), Answer("Body", "embeddedview", "Nobody needs it"));
+
+        Assert.Equal([("picture", "Leave it out"), ("embeddedview", "Nobody needs it")], letter.Decisions.Select(decision => (decision.OldText, decision.NewText)));
+    }
+
+    [Fact]
+    public void An_answer_that_names_neither_of_the_two_versions_is_asked_again()
+    {
+        var (first, second) = TwoVersions();
+        var mistyped = new Converter([Answer("Version", "", $"{Guid.NewGuid():N}")], new Dictionary<Guid, Guid> { [second.Id] = first.Id });
+
+        Assert.All([first, second], version => Assert.Equal([new Question(first.Id, "Version", "", Why.TwoVersions)], mistyped.Convert(version).Questions));
+    }
+
+    [Fact]
     public void Two_versions_of_a_record_both_wait_until_somebody_says_which_one_counts()
     {
         var (first, second) = TwoVersions();
