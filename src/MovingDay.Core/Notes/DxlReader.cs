@@ -97,7 +97,7 @@ public static class DxlReader
             Parent = Attribute(document, "parent") is { } parent ? Guid.ParseExact(parent, "N") : null,
             IsConflict = Attribute(document, "conflict") == "true",
             IsTruncated = Attribute(document, "truncated") == "true",
-            Items = [.. items.Where(item => item.Element(Dxl + "object") is null).Select(Item)],
+            Items = [.. items.Where(item => !item.Elements(Dxl + "object").Elements(Dxl + "file").Any()).Select(Item)],
             Files = [.. items.Elements(Dxl + "object").Elements(Dxl + "file").Select(file => File(file, document))],
         };
     }
@@ -115,6 +115,8 @@ public static class DxlReader
         Numbers = [.. Values(item, "number").Select(number => decimal.Parse(number.Value, NumberStyles.Float, CultureInfo.InvariantCulture))],
         Times = [.. Values(item, "datetime").Select(time => NotesTime.Parse(time.Value))],
         RichText = item.Element(Dxl + "richtext"),
+        Unknown = item.Elements().SelectMany(part => part.Name.LocalName.EndsWith("list", StringComparison.Ordinal) ? part.Elements() : [part])
+            .FirstOrDefault(part => part.Name.LocalName is not ("text" or "number" or "datetime" or "richtext"))?.Name.LocalName,
     };
 
     /// <summary>A single value, or the values of a list: <c>text</c> or <c>textlist</c>.</summary>

@@ -72,6 +72,9 @@ public sealed record NotesItem
 
     public XElement? RichText { get; init; }
 
+    /// <summary>What the export calls the content when it is of another kind, such as “formula”.</summary>
+    public string? Unknown { get; init; }
+
     /// <summary>How many values the field has. An empty text is none.</summary>
     public int Count => Texts.Count(text => text.Length > 0) + Numbers.Count + Times.Count;
 

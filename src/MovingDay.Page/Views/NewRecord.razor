@@ -29,7 +29,7 @@
             }
             @foreach (var field in record.OtherFields)
             {
-                <div><dt>@field.Name</dt><dd>@field.Text</dd></div>
+                <div><dt>@PlainWords.Of(field).Label</dt><dd>@PlainWords.Of(field).Text</dd></div>
             }
         </dl>
         <div class="body @(Is("Body") || Is("Links") ? "different" : "")">@((MarkupString)NewHtml.Of((string)record.Columns["Body"]!))</div>

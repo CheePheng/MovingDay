@@ -97,6 +97,9 @@ public sealed class Converter(IEnumerable<Answer>? answers = null, IReadOnlyDict
         }
 
         record.OtherFields = old.Rest();
+
+        // There is a column for the first one who saved the record, and one for the last. If there were others, all of them are kept.
+        if (document.ChangedBy.Any(person => Name(person) != record.CreatedBy && Name(person) != record.ChangedBy)) record.OtherFields.Add(new OtherField("$UpdatedBy", string.Join("; ", document.ChangedBy)));
         record.Decisions = old.Decisions;
         return new Conversion(old.Questions.Count == 0 ? record : null, old.Questions, contents);
     }
@@ -114,10 +117,10 @@ public sealed class Converter(IEnumerable<Answer>? answers = null, IReadOnlyDict
     [return: NotNullIfNotNull(nameof(text))]
     static string? Name(string? text) => text is null ? null : PersonName.Of(text).Full;
 
-    /// <summary>Reads the fields of a document, whatever type they had in the year it was written, and remembers which ones were read.</summary>
+    /// <summary>Reads the fields of a document, whatever type they had in the year it was written, and remembers which ones were used.</summary>
     sealed class Fields(NotesDocument document, Dictionary<(Guid, string), Answer> answers)
     {
-        readonly HashSet<string> read = new(StringComparer.OrdinalIgnoreCase);
+        readonly HashSet<NotesItem> used = new(ReferenceEqualityComparer.Instance);
 
         public List<Question> Questions { get; } = [];
 
@@ -141,14 +144,17 @@ public sealed class Converter(IEnumerable<Answer>? answers = null, IReadOnlyDict
 
         public List<string> People(string name) => [.. Texts(name).Select(person => Name(person))];
 
-        public System.Xml.Linq.XElement? RichText(string name) => Take(name)?.RichText;
+        public System.Xml.Linq.XElement? RichText(string name) => document.Item(name) is { RichText: { } text } item && used.Add(item) ? text : null;
 
-        /// <summary>The fields that nobody has asked for. Those with a $ belong to Notes itself.</summary>
+        /// <summary>
+        /// The fields that nobody has used, also a second one with the same name. Those with a $ belong to Notes itself, except for the ones
+        /// that say who may read the document.
+        /// </summary>
         public List<OtherField> Rest()
         {
-            var rest = document.Items.Where(item => !read.Contains(item.Name) && !item.IsReaders && !item.Name.StartsWith('$')).ToList();
-            foreach (var item in rest.Where(item => item.RichText is not null)) Agreed(document.Id, item.Name, item.RichText!.Value.Trim(), Why.UnknownContent);
-            return [.. rest.Where(item => item.Shown.Length > 0).Select(item => new OtherField(item.Name, item.Shown))];
+            var rest = document.Items.Where(item => !used.Contains(item) && (item.IsReaders ? !IsPlain(item) : !item.Name.StartsWith('$'))).ToList();
+            foreach (var item in rest.Where(item => !IsPlain(item))) Agreed(document.Id, item.Name, item.RichText?.Value.Trim() ?? item.Unknown!, Why.UnknownContent);
+            return [.. rest.Where(item => IsPlain(item) && item.Shown.Length > 0).Select(item => new OtherField(item.Name, item.Shown))];
         }
 
         /// <summary>The answer to a question, or null as long as there is none that makes sense.</summary>
@@ -176,11 +182,10 @@ public sealed class Converter(IEnumerable<Answer>? answers = null, IReadOnlyDict
             return answer is { Length: > 0 } ? words(answer) : default;
         }
 
-        NotesItem? Take(string name)
-        {
-            read.Add(name);
-            return document.Item(name);
-        }
+        NotesItem? Take(string name) => document.Item(name) is { } item && IsPlain(item) && used.Add(item) ? item : null;
+
+        /// <summary>The field holds texts, numbers or dates, and nothing else.</summary>
+        static bool IsPlain(NotesItem item) => item.RichText is null && item.Unknown is null;
 
         static T? Words<T>(NotesItem item, Func<string, T?> words) => item.Texts is [var text] ? words(text) : default;
 

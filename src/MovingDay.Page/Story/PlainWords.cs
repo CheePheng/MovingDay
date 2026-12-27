@@ -1,6 +1,7 @@
 using System.Globalization;
 using MovingDay.Moving;
 using MovingDay.Notes;
+using MovingDay.Records;
 
 namespace MovingDay.Page.Story;
 
@@ -29,6 +30,10 @@ public static class PlainWords
         Why.UnreadableFile => [new("Move the letter without it", "Leave it out"), new("Without it, and ask the club for a copy", "Leave it out. Ask the Rowing Club for a copy.")],
         _ => [new("Leave it empty", "")],
     };
+
+    /// <summary>A field that only some old records have. Notes itself keeps the names of all who saved a record.</summary>
+    public static (string Label, string Text) Of(OtherField field) =>
+        field.Name == "$UpdatedBy" ? ("All who changed it", string.Join(", ", field.Text.Split("; ").Select(Name))) : (field.Name, field.Text);
 
     /// <summary>“Tan Wei Ming” for “CN=Tan Wei Ming/OU=Workshop/O=PortOtter”.</summary>
     public static string Name(string name) => PersonName.Of(name).Shown;

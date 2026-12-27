@@ -35,7 +35,7 @@ sealed partial class OldSide
 
     readonly XElement document;
     readonly Dictionary<string, XElement> items = new(StringComparer.OrdinalIgnoreCase);
-    readonly HashSet<string> read = new(StringComparer.OrdinalIgnoreCase);
+    readonly HashSet<XElement> used = [];
     readonly List<Decision> decisions;
 
     /// <param name="inTwoVersions">Whether the old server has another version of this document, so that somebody had to choose.</param>
@@ -74,7 +74,7 @@ sealed partial class OldSide
         Files = [.. ReadFiles()];
         Columns["Body"] = Body();
         Readers = string.Join(" | ", document.Elements(Dxl + "item").Where(item => (string?)item.Attribute("readers") == "true").SelectMany(Values).Select(Name).Order(StringComparer.Ordinal));
-        OtherFields = string.Join(" | ", Rest());
+        OtherFields = string.Join(" | ", Rest().Concat(people.Exists(person => person != Columns["CreatedBy"] && person != Columns["ChangedBy"]) ? [Everybody()] : []));
     }
 
     public Guid Id { get; }
@@ -117,8 +117,7 @@ sealed partial class OldSide
     /// <summary>The value of a field in the checker's words. Something that can't be read counts only together with a decision.</summary>
     string? Value(string name, Func<string, string?> how)
     {
-        read.Add(name);
-        if (!items.TryGetValue(name, out var item) || Values(item).ToList() is not { Count: > 0 } values) return null;
+        if (Take(name) is not { } item || Values(item).ToList() is not { Count: > 0 } values) return null;
         if (values.Count == 1 && how(values[0]) is { } value) return value;
         var old = string.Join("; ", values);
         return Decided(name, old) switch
@@ -129,11 +128,14 @@ sealed partial class OldSide
         };
     }
 
-    string List(string name, Func<string, string?> how)
-    {
-        read.Add(name);
-        return items.TryGetValue(name, out var item) ? string.Join(" | ", Values(item).Select(how)) : "";
-    }
+    string List(string name, Func<string, string?> how) => Take(name) is { } item ? string.Join(" | ", Values(item).Select(how)) : "";
+
+    /// <summary>The field with this name, if there are only values in it.</summary>
+    XElement? Take(string name) => items.TryGetValue(name, out var item) && Riddle(item) is null && used.Add(item) ? item : null;
+
+    /// <summary>What is in a field besides values: a formatted text, or something that only Notes knows. Null when there is nothing like that.</summary>
+    static string? Riddle(XElement item) =>
+        item.Element(Dxl + "richtext") is { } text ? text.Value.Trim() : item.Descendants().FirstOrDefault(part => part.Name.LocalName is not ("text" or "textlist" or "number" or "numberlist" or "datetime" or "datetimelist" or "break"))?.Name.LocalName;
 
     string? Decided(string field, string oldText)
     {
@@ -154,15 +156,21 @@ sealed partial class OldSide
         if (Decided(field, oldText) is null) Undecided.Add(new Fact(field, $"{oldText} (nobody has agreed)", null));
     }
 
+    /// <summary>What is left when everything above has taken its part. Notes keeps its own things in fields with a $, and only who may read a document matters there.</summary>
     IEnumerable<string> Rest()
     {
-        foreach (var (name, item) in items)
+        foreach (var item in document.Elements(Dxl + "item").Where(item => !used.Contains(item) && !item.Elements(Dxl + "object").Elements(Dxl + "file").Any()))
         {
-            if (read.Contains(name) || name.StartsWith('$') || name == "Body" || (string?)item.Attribute("readers") == "true") continue;
-            if (item.Element(Dxl + "richtext") is { } text) Agreed(name, text.Value.Trim());
-            else if (string.Join("; ", Values(item)) is { Length: > 0 } values) yield return $"{name}: {values}";
+            var name = (string?)item.Attribute("name") ?? "";
+            var isForReaders = (string?)item.Attribute("readers") == "true";
+            if (name.StartsWith('$') && !isForReaders) continue;
+            if (Riddle(item) is { } riddle) Agreed(name, riddle);
+            else if (!isForReaders && string.Join("; ", Values(item)) is { Length: > 0 } values) yield return $"{name}: {values}";
         }
     }
+
+    /// <summary>Notes writes down everybody who has saved a document. The new home has columns for the first one and for the last.</summary>
+    string Everybody() => $"$UpdatedBy: {string.Join("; ", document.Elements(Dxl + "updatedby").Elements(Dxl + "name").Select(name => name.Value))}";
 
     /// <summary>The values of a field as texts, whatever type it has. A line break is an element in the export.</summary>
     static IEnumerable<string> Values(XElement item)
@@ -215,9 +223,8 @@ sealed partial class OldSide
 
     string Body()
     {
-        read.Add("Body");
         var flat = new Flat();
-        if (items.TryGetValue("Body", out var body) && body.Element(Dxl + "richtext") is { } text) Blocks(flat, text);
+        if (items.TryGetValue("Body", out var body) && body.Element(Dxl + "richtext") is { } text && used.Add(body)) Blocks(flat, text);
         return flat.ToString();
     }
 
