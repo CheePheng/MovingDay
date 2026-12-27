@@ -28,6 +28,9 @@ What works, what was decided and why, and what is next. Newest decisions first.
   day. A package that can't be downloaded isn't "red" either: it stops the replay.
 - **The checker needs the list, too.** The accident "nobody chose between two versions" went unnoticed: neither of the two documents knows
   of the other, only the old server's list does. The tool that hides accidents found this, not a person.
+- **The alarm asks the list, not the movers.** The first version looked at what the movers had counted themselves. On the first Saturday on
+  GitHub they were killed every few seconds, their counts died with them, and the alarm rang while 40,000 records were moving. Now every
+  mover passes on what the database says at that moment, so it doesn't matter which one Prometheus finds alive.
 - **The alarm watches the result, not the servers.** It rings when records wait and none moves, whatever the reason is, and its text names
   the call that gets no answer. An alarm for every server would ring at night for things that nobody has to do anything about.
 - **The movers go on by themselves.** After an outage nobody has to start anything. The pauses grow to 15 seconds at most.

@@ -21,6 +21,49 @@ tests:
       - { eval_time: 80s, alertname: MoveStandsStill, exp_alerts: [] }
       - { eval_time: 150s, alertname: MoveStandsStill, exp_alerts: [] }
 
+  # This one rang on the first Saturday on GitHub. What a mover has counted dies with it, so nobody saw a number rise.
+  - name: All movers are killed so often that they never show what they have counted
+    interval: 5s
+    input_series:
+      - series: 'movingday_records_total{result="moved", instance="mover-1"}'
+        values: '0 stale 0 0 stale 0 stale 0 0 stale 0 stale 0 0 0 stale 0 stale 0 0 stale 0 0 stale 0'
+      - series: 'movingday_packing_list{state="waiting", instance="mover-1"}'
+        values: '40000 stale 39000 38700 stale 37000 stale 36100 35800 stale 34000 stale 33000 32500 32100 stale 31000 stale 30000 29500 stale 28000 27700 stale 26000'
+    alert_rule_test:
+      - { eval_time: 30s, alertname: MoveStandsStill, exp_alerts: [] }
+      - { eval_time: 60s, alertname: MoveStandsStill, exp_alerts: [] }
+      - { eval_time: 90s, alertname: MoveStandsStill, exp_alerts: [] }
+      - { eval_time: 120s, alertname: MoveStandsStill, exp_alerts: [] }
+
+  - name: A new list has just arrived, and the first records take a moment
+    interval: 5s
+    input_series:
+      - series: 'movingday_packing_list{state="waiting", instance="mover-1"}'
+        values: '0x6 5000 5000 4800-300x10'
+      - series: 'movingday_packing_list{state="waiting", instance="mover-2"}'
+        values: '0x6 5000 5000 4800-300x10'
+    alert_rule_test:
+      - { eval_time: 40s, alertname: MoveStandsStill, exp_alerts: [] }
+      - { eval_time: 45s, alertname: MoveStandsStill, exp_alerts: [] }
+      - { eval_time: 60s, alertname: MoveStandsStill, exp_alerts: [] }
+
+  - name: A mover that didn't come back on Sunday still says that nothing waits
+    interval: 5s
+    input_series:
+      - series: 'movingday_packing_list{state="waiting", instance="mover-1"}'
+        values: '0x6 5000x20'
+      - series: 'movingday_packing_list{state="waiting", instance="mover-2"}'
+        values: '0x4 stale'
+    alert_rule_test:
+      - eval_time: 80s
+        alertname: MoveStandsStill
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations:
+              summary: No record has moved for 20 seconds, and 5000 still wait.
+              cause: No mover complains. Are they still running?
+              what_to_do: https://github.com/CheePheng/MovingDay/blob/main/docs/when-the-move-stands-still.md
+
   - name: The database is off for a minute
     interval: 5s
     input_series:

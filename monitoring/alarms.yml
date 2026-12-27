@@ -2,14 +2,15 @@ groups:
   - name: moving-day
     interval: 5s
     rules:
-      # How many records still wait, as far as anybody knows. A mover that has died can't tell any more, so its last word counts.
+      # How many records still wait. Every mover that lives tells the truth, because it asks the new home. If none lives, the last word counts.
       - record: movingday:waiting
-        expr: min(last_over_time(movingday_packing_list{state="waiting"}[15m]))
+        expr: min(movingday_packing_list{state="waiting"}) or min(last_over_time(movingday_packing_list{state="waiting"}[15m]))
 
-      # Somebody is woken up when the move stands still, whatever the reason is. A mover that dies while the others go on is no reason.
+      # Somebody is woken up when the packing list doesn't get any shorter, whatever the reason is. A mover that dies while the others go on
+      # is no reason. What the movers have counted themselves isn't asked here, because it dies with them.
       - alert: MoveStandsStill
-        expr: movingday:waiting > 0 unless on () sum(increase(movingday_records_total{result="moved"}[20s])) > 0
-        for: 5s
+        expr: movingday:waiting > 0 and movingday:waiting >= movingday:waiting offset 5s
+        for: 15s
         labels:
           severity: page
         annotations:
