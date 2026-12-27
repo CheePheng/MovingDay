@@ -8,8 +8,17 @@ alarm() { # firing or resolved
     -d "{\"query\": {\"bool\": {\"filter\": [{\"term\": {\"from.keyword\": \"alarm\"}}, {\"term\": {\"status.keyword\": \"$1\"}}]}}}" | jq -e '.hits.total.value > 0' > /dev/null
 }
 
+# For whoever has to find out why an alarm was wrong: what does Prometheus know?
+wrong() {
+  echo "$1. This is what Prometheus knows:"
+  for query in up 'movingday_packing_list{state="waiting"}' movingday:waiting ALERTS; do
+    curl -s http://127.0.0.1:9090/api/v1/query --data-urlencode "query=$query" | jq -r --arg query "$query" '.data.result[] | "  \($query) \(.metric.instance // .metric.alertstate // "") = \(.value[1])"'
+  done
+  exit 1
+}
+
 lab upload "$old/sunday" export
-if alarm firing; then echo "An alarm has rung on Saturday, although the move went on"; exit 1; fi
+if alarm firing; then wrong "An alarm has rung on Saturday, although the move went on"; fi
 
 docker start "${movers[@]}" > /dev/null
 tell "Sunday begins: three movers start"
@@ -19,7 +28,7 @@ until [ "$(waiting)" -lt 4500 ]; do sleep 0.1; done
 docker kill --signal KILL sql-server > /dev/null
 tell "The database loses its power" sql-server
 for _ in $(seq 240); do alarm firing && break; sleep 0.5; done
-alarm firing || { echo "Nobody has heard an alarm in two minutes"; exit 1; }
+alarm firing || wrong "Nobody has heard an alarm in two minutes"
 sleep 10 # somebody reads it, and finds the switch
 docker start sql-server > /dev/null
 tell "The database has power again" sql-server

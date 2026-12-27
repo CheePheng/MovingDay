@@ -32,7 +32,9 @@ What works, what was decided and why, and what is next. Newest decisions first.
   Grafana got its two data sources at the same moment, made the first one its default, and now and then that was the wrong one.
 - **The alarm asks the list, not the movers.** The first version looked at what the movers had counted themselves. On the first Saturday on
   GitHub they were killed every few seconds, their counts died with them, and the alarm rang while 40,000 records were moving. Now every
-  mover passes on what the database says at that moment, so it doesn't matter which one Prometheus finds alive.
+  mover passes on what the database says at that moment, so it doesn't matter which one Prometheus finds alive. On the next Sunday the
+  database went off three seconds after a new list, before Prometheus had come by, and nobody heard an alarm. So a mover also tells what
+  it has seen itself, and the one that knows of the most waiting records counts.
 - **The alarm watches the result, not the servers.** It rings when records wait and none moves, whatever the reason is, and its text names
   the call that gets no answer. An alarm for every server would ring at night for things that nobody has to do anything about.
 - **The movers go on by themselves.** After an outage nobody has to start anything. The pauses grow to 15 seconds at most.
