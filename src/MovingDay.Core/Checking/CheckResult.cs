@@ -14,8 +14,8 @@ public sealed record CheckedRecord(Guid Id, IReadOnlyList<Fact> Facts)
 /// <param name="Records">How many records were compared.</param>
 /// <param name="Files">How many files were opened and compared.</param>
 /// <param name="Facts">How many single things were compared.</param>
-/// <param name="Missing">On the old server's list, but not in the new home.</param>
-/// <param name="Extra">In the new home, but not on the old server's list.</param>
+/// <param name="Missing">On the old server's list or in the export, but not in the new home.</param>
+/// <param name="Extra">In the new home, but neither on the old server's list nor in the export.</param>
 /// <param name="Held">Not in the new home yet, because a person has to decide something.</param>
 /// <param name="NotCompared">In the new home and on the list, but the export doesn't hold the version that the list names.</param>
 public sealed record CheckResult(

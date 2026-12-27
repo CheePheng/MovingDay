@@ -25,7 +25,8 @@ public static class Checker
         await foreach (var record in home.AllAsync(stop).ConfigureAwait(false)) stored[record.Id] = record;
         var contents = await OpenAsync(home, stored.Values.SelectMany(record => record.Files).Select(file => file.Sha256).Distinct(), stop).ConfigureAwait(false);
 
-        var listed = old.List.ToDictionary(line => line.Id, line => line.Version);
+        var listed = old.List.GroupBy(line => line.Id).ToDictionary(lines => lines.Key, lines => lines.Max(line => line.Version));
+        var late = new HashSet<Guid>(); // Written after the old server had made its list, so that only the export knows them.
         var inTwoVersions = InTwoVersions(old.List);
         var notCompared = listed.Keys.Where(stored.ContainsKey).ToHashSet();
         var different = new List<CheckedRecord>();
@@ -37,6 +38,7 @@ public static class Checker
             {
                 stop.ThrowIfCancellationRequested();
                 var id = Id(document);
+                if (!listed.ContainsKey(id)) late.Add(id);
 
                 // A record may be in more than one box when the office kept working. The list says which version counts.
                 if (!stored.TryGetValue(id, out var record) || (listed.TryGetValue(id, out var version) && Version(document) != version)) continue;
@@ -50,9 +52,9 @@ public static class Checker
             }
         }
 
-        var absent = listed.Keys.Where(id => !stored.ContainsKey(id)).ToList();
+        var absent = listed.Keys.Concat(late).Where(id => !stored.ContainsKey(id)).ToList();
         var held = absent.Where(id => packing.TryGetValue(id, out var line) && line.State == PackingState.Held).ToHashSet();
-        return new CheckResult(records, files, facts, different, [.. absent.Where(id => !held.Contains(id))], [.. stored.Keys.Where(id => !listed.ContainsKey(id))], [.. held], [.. notCompared]);
+        return new CheckResult(records, files, facts, different, [.. absent.Where(id => !held.Contains(id))], [.. stored.Keys.Where(id => !listed.ContainsKey(id) && !late.Contains(id))], [.. held], [.. notCompared]);
     }
 
     /// <summary>All documents in a file of the export, as they stand there.</summary>

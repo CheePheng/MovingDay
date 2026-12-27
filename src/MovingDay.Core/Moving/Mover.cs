@@ -42,7 +42,7 @@ public sealed class Mover(INewHome home, Patience patience, IEnumerable<Answer>?
         var packing = await ListAsync(old.List, stop).ConfigureAwait(false);
 
         var listed = old.List.Select(line => line.Id).ToHashSet();
-        var otherVersions = old.List.Where(line => line.VersionOf is { } record && listed.Contains(record)).ToDictionary(line => line.Id, line => line.VersionOf!.Value);
+        var otherVersions = old.List.Where(line => line.VersionOf is { } record && listed.Contains(record)).DistinctBy(line => line.Id).ToDictionary(line => line.Id, line => line.VersionOf!.Value);
         var converter = new Converter(answers, otherVersions);
 
         var damaged = new List<string>();
