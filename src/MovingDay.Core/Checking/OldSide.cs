@@ -38,8 +38,7 @@ sealed partial class OldSide
     readonly HashSet<XElement> used = [];
     readonly List<Decision> decisions;
 
-    /// <param name="inTwoVersions">Whether the old server has another version of this document, so that somebody had to choose.</param>
-    public OldSide(XElement document, IEnumerable<Decision> decisions, bool inTwoVersions)
+    public OldSide(XElement document, IEnumerable<Decision> decisions, Background background)
     {
         this.document = document;
         this.decisions = [.. decisions];
@@ -69,7 +68,7 @@ sealed partial class OldSide
         Columns["ChangedAt"] = Moment((info.Element(Dxl + "revised") ?? info.Element(Dxl + "modified"))!.Value);
         Columns["Version"] = Version;
         Columns["AnswerTo"] = IsConflict ? null : (string?)document.Attribute("parent");
-        Columns["ReplacedBy"] = inTwoVersions ? Replacement() : null;
+        Columns["ReplacedBy"] = background.Versions(Id).Count > 0 ? Replacement() : null;
 
         Files = [.. ReadFiles()];
         Columns["Body"] = Body();

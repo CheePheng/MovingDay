@@ -180,7 +180,7 @@ public sealed class MoveStory
     public void Open(Guid record)
     {
         var stored = Now(home.FindAsync(record, default));
-        var facts = stored is null ? [] : Checker.Compare(exported.Value[record], stored, Now(Checker.OpenAsync(home, stored.Files.Select(file => file.Sha256).Distinct(), default)), Checker.InTwoVersions(old.List).Contains(record)).Facts;
+        var facts = stored is null ? [] : Checker.Compare(exported.Value[record], stored, Now(Checker.OpenAsync(home, stored.Files.Select(file => file.Sha256).Distinct(), default)), new Background(Answered)).Facts;
         Opened = new OpenedRecord(record, documents.Value[record], stored, facts);
         Changed?.Invoke();
     }

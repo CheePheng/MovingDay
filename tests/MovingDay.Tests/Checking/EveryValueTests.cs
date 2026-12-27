@@ -18,7 +18,7 @@ public class EveryValueTests
         var old = office.Answered();
         var home = new MemoryHome();
         await new Mover(home, new Patience()).MoveAsync(old, workers: 1, Stop);
-        var inTwoVersions = Checker.InTwoVersions(old.List);
+        var background = new Background(old);
 
         var tried = 0;
         var overlooked = new SortedSet<string>();
@@ -28,11 +28,11 @@ public class EveryValueTests
             var id = Checker.Id(document);
             var record = (await home.FindAsync(id, Stop))!;
             var contents = await Checker.OpenAsync(home, record.Files.Select(file => file.Sha256).Distinct(), Stop);
-            Assert.Empty(Checker.Compare(document, record, contents, inTwoVersions.Contains(id)).Differences);
+            Assert.Empty(Checker.Compare(document, record, contents, background).Differences);
             foreach (var (what, changed) in Changes(record))
             {
                 tried++;
-                if (!Checker.Compare(document, changed, contents, inTwoVersions.Contains(id)).Differences.Any()) overlooked.Add($"{record.Kind}: {what}");
+                if (!Checker.Compare(document, changed, contents, background).Differences.Any()) overlooked.Add($"{record.Kind}: {what}");
             }
         }
 

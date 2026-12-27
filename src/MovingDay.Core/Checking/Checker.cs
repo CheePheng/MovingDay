@@ -27,7 +27,7 @@ public static class Checker
 
         var listed = old.List.GroupBy(line => line.Id).ToDictionary(lines => lines.Key, lines => lines.MaxBy(line => line.Version)!);
         var late = new HashSet<Guid>(); // Written after the old server had made its list, so that only the export knows them.
-        var inTwoVersions = InTwoVersions(old.List);
+        var background = new Background(old);
         var notCompared = listed.Keys.Where(stored.ContainsKey).ToHashSet();
         var different = new List<CheckedRecord>();
         var (records, files, facts) = (0, 0, 0);
@@ -43,7 +43,7 @@ public static class Checker
                 // A record may be in more than one box when the office kept working. The list says which version counts.
                 if (!stored.TryGetValue(id, out var record) || (line is not null && Version(document) != line.Version)) continue;
                 notCompared.Remove(id);
-                var compared = Compare(document, record, contents, inTwoVersions.Contains(id));
+                var compared = Compare(document, record, contents, background);
                 if (line is not null) compared = compared with { Facts = [.. compared.Facts, new Fact("Files on the list", $"{line.Files}", $"{OldSide.CountFiles(document)}")] };
                 records++;
                 files += record.Files.Count;
@@ -87,19 +87,11 @@ public static class Checker
         }
     }
 
-    /// <summary>Records that two people had saved at the same time, so that there are two versions. Only the old server's list says that.</summary>
-    public static IReadOnlySet<Guid> InTwoVersions(IReadOnlyCollection<ListedRecord> list)
-    {
-        var listed = list.Select(line => line.Id).ToHashSet();
-        return list.Where(line => line.VersionOf is { } other && listed.Contains(other)).SelectMany(line => new[] { line.Id, line.VersionOf!.Value }).ToHashSet();
-    }
-
     /// <summary>Everything on which an old document and its copy have to agree.</summary>
     /// <param name="contents">What is in the files of the new home, from <see cref="OpenAsync"/>.</param>
-    /// <param name="inTwoVersions">Whether there is another version of this record, from <see cref="InTwoVersions"/>.</param>
-    public static CheckedRecord Compare(XElement document, StoredRecord stored, IReadOnlyDictionary<string, FileContent> contents, bool inTwoVersions)
+    public static CheckedRecord Compare(XElement document, StoredRecord stored, IReadOnlyDictionary<string, FileContent> contents, Background background)
     {
-        var old = new OldSide(document, stored.Decisions, inTwoVersions);
+        var old = new OldSide(document, stored.Decisions, background);
         var facts = new List<Fact> { new("Kind", old.Kind, stored.Kind) };
         foreach (var (column, value) in old.Columns) facts.Add(new Fact(column, value, stored.Columns.TryGetValue(column, out var copy) ? NewSide.Value(column, copy) : "(no such column)"));
 
