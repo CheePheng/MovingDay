@@ -143,6 +143,30 @@ public class DxlReaderTests
     }
 
     [Fact]
+    public void A_document_that_nobody_wants_is_passed_over_without_unpacking_it()
+    {
+        // The date in the second letter can't be read. Whoever unpacks it notices that.
+        var export = Export(Letter(1) + Unreadable(2) + Letter(3));
+        var asked = new List<(Guid, int)>();
+
+        var read = DxlReader.Read(export, (id, version) => { asked.Add((id, version)); return asked.Count != 2; }).ToList();
+
+        Assert.Equal(["Letter 1", "Letter 3"], read.Select(document => document.Text("Subject")));
+        Assert.Equal(Enumerable.Range(1, 3).Select(number => (Guid.Parse($"0C5E1A0{number}6FCC9C0985256A54005041A1"), 4)), asked);
+    }
+
+    [Fact]
+    public void An_error_tells_the_number_of_the_document_even_if_others_were_passed_over()
+    {
+        var export = Export(Letter(1) + Letter(2) + Unreadable(3));
+        var number = 0;
+
+        var error = Assert.Throws<DxlException>(() => DxlReader.Read(export, (_, _) => ++number == 3).ToList());
+
+        Assert.StartsWith("Document 3 of the export can't be read", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void An_export_that_ends_in_the_middle_is_an_error()
     {
         var whole = Export(Letter(1) + Letter(2) + Letter(3));
@@ -183,6 +207,8 @@ public class DxlReaderTests
 
     static string Letter(int number) =>
         $"<document form='Letter'>{Info.Replace("0C5E1A9F", $"0C5E1A0{number}", StringComparison.Ordinal)}<item name='Subject'><text>Letter {number}</text></item></document>";
+
+    static string Unreadable(int number) => Letter(number).Replace("</document>", "<item name='Day'><datetime>soon</datetime></item></document>", StringComparison.Ordinal);
 
     static NotesDocument Document(string items) => Read($"<document form='Letter'>{Info}{items}</document>");
 
