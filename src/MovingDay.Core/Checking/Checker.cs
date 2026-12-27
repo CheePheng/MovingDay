@@ -25,7 +25,7 @@ public static class Checker
         await foreach (var record in home.AllAsync(stop).ConfigureAwait(false)) stored[record.Id] = record;
         var contents = await OpenAsync(home, stored.Values.SelectMany(record => record.Files).Select(file => file.Sha256).Distinct(), stop).ConfigureAwait(false);
 
-        var listed = old.List.GroupBy(line => line.Id).ToDictionary(lines => lines.Key, lines => lines.Max(line => line.Version));
+        var listed = old.List.GroupBy(line => line.Id).ToDictionary(lines => lines.Key, lines => lines.MaxBy(line => line.Version)!);
         var late = new HashSet<Guid>(); // Written after the old server had made its list, so that only the export knows them.
         var inTwoVersions = InTwoVersions(old.List);
         var notCompared = listed.Keys.Where(stored.ContainsKey).ToHashSet();
@@ -38,12 +38,13 @@ public static class Checker
             {
                 stop.ThrowIfCancellationRequested();
                 var id = Id(document);
-                if (!listed.ContainsKey(id)) late.Add(id);
+                if (!listed.TryGetValue(id, out var line)) late.Add(id);
 
                 // A record may be in more than one box when the office kept working. The list says which version counts.
-                if (!stored.TryGetValue(id, out var record) || (listed.TryGetValue(id, out var version) && Version(document) != version)) continue;
+                if (!stored.TryGetValue(id, out var record) || (line is not null && Version(document) != line.Version)) continue;
                 notCompared.Remove(id);
                 var compared = Compare(document, record, contents, inTwoVersions.Contains(id));
+                if (line is not null) compared = compared with { Facts = [.. compared.Facts, new Fact("Files on the list", $"{line.Files}", $"{OldSide.CountFiles(document)}")] };
                 records++;
                 files += record.Files.Count;
                 facts += compared.Facts.Count;

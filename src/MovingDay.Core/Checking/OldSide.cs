@@ -285,22 +285,28 @@ sealed partial class OldSide
     /// <summary>Where each file ended up: its number among the files that could be opened (0 for one that couldn't), and the name that people saw.</summary>
     readonly Dictionary<string, (int Number, string Name)> places = [];
 
+    static IEnumerable<XElement> FilesIn(XElement document) => document.Elements(Dxl + "item").Elements(Dxl + "object").Elements(Dxl + "file");
+
+    /// <summary>How many files a document has, whether they can be opened or not.</summary>
+    public static int CountFiles(XElement document) => FilesIn(document).Count();
+
     IEnumerable<string> ReadFiles()
     {
-        foreach (var file in document.Elements(Dxl + "item").Elements(Dxl + "object").Elements(Dxl + "file"))
+        foreach (var file in FilesIn(document))
         {
             var storedAs = (string?)file.Attribute("name") ?? "";
             var name = (string?)document.Descendants(Dxl + "attachmentref").FirstOrDefault(place => (string?)place.Attribute("name") == storedAs)?.Attribute("displayname") ?? storedAs;
             byte[]? content = null;
             try
             {
-                content = System.Convert.FromBase64String(file.Element(Dxl + "filedata")?.Value ?? "");
+                if (file.Element(Dxl + "filedata") is { } data) content = System.Convert.FromBase64String(data.Value);
             }
             catch (FormatException)
             {
-                Agreed($"File {storedAs}", name);
+                // It isn't a file.
             }
 
+            if (content is null) Agreed($"File {storedAs}", name);
             places[storedAs] = (content is null ? 0 : places.Values.Count(place => place.Number > 0) + 1, name);
             if (content is not null) yield return Shown(name, content.Length, System.Convert.ToHexStringLower(SHA256.HashData(content)));
         }

@@ -141,9 +141,9 @@ public static class DxlReader
         var storedAs = Attribute(file, "name") ?? "";
         var shown = document.Descendants(Dxl + "attachmentref").FirstOrDefault(place => Attribute(place, "name") == storedAs);
         var name = shown is null ? storedAs : Attribute(shown, "displayname") ?? storedAs;
-        var data = file.Element(Dxl + "filedata")?.Value ?? "";
-        var bytes = new byte[data.Length];
-        return Convert.TryFromBase64String(data, bytes, out var length)
+        var data = file.Element(Dxl + "filedata")?.Value;
+        var bytes = new byte[data?.Length ?? 0];
+        return data is not null && Convert.TryFromBase64String(data, bytes, out var length)
             ? new NotesFile(name, storedAs, bytes.AsMemory(0, length))
             : new NotesFile(name, storedAs, default, IsReadable: false);
     }
