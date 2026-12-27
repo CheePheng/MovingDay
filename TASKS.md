@@ -9,16 +9,20 @@ What works, what was decided and why, and what is next. Newest decisions first.
 - The lab: Terraform sets up the servers, scripts kill movers and the database, Prometheus rings, Elasticsearch keeps the story.
 - The setup for Azure: tested, never applied.
 - The history: a replay of every test and its code, and DORA's five numbers.
-- The workflow is written and checked, but it hasn't run yet.
+- The workflow: every push to `main` that passes goes online by itself. The first one did on 27 December 2026, on the seventh try. What the
+  tries before it found is in the decisions below.
 
 ## Next
 
-1. The first run on GitHub. All SQL and the whole lab run there for the first time, so expect repairs.
-2. The page goes online, with the numbers of that run.
-3. A second opinion: read everything once more with fresh eyes.
+1. A second opinion: read everything once more with fresh eyes.
 
 ## Decisions
 
+- **What has moved is passed over.** The alarm asked the right question by now (see "The alarm asks the list"), but one Saturday it rang again,
+  and it was right. A mover that started again unpacked every finished box and read the whole packing list before each one. Near the end it
+  was often killed before it got to the last records. [Four Saturdays][before] on GitHub, watched every second, took 150 to 380 seconds, and
+  the move stood still for up to 16 of them. Now a mover looks at the ID of a document before it unpacks it, and reads the list again only
+  after a box in which it had work. [Four more][after] took 190 to 290 seconds, and the move never stood still for longer than six.
 - **The page is visited twice.** Once on GitHub's computer before it goes online, once on the live address afterwards. Only the second visit
   counts as a release, because only that one sees what visitors see. The first visit found a bug on its first day: the page left out the
   last drawing when changes came quickly.
@@ -47,3 +51,6 @@ What works, what was decided and why, and what is next. Newest decisions first.
   Then the record, everything that belongs to it and the tick on the packing list are saved together, or not at all.
 - **What can't be read isn't guessed.** "31.02.2001" or a fee of "free of charge" waits for a person, and their answer is kept beside
   the old words.
+
+[before]: https://github.com/CheePheng/MovingDay/actions/runs/52083461930
+[after]: https://github.com/CheePheng/MovingDay/actions/runs/52084984244
