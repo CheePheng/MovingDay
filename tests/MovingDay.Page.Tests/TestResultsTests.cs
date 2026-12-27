@@ -8,7 +8,7 @@ namespace MovingDay.Page.Tests;
 /// <summary>The numbers here are made up. The page gets the real ones from the newest run on GitHub.</summary>
 public class TestResultsTests : BunitContext
 {
-    const string Sample = """
+    internal const string Sample = """
         {
           "at": "2026-12-28T06:05:00.000Z",
           "commit": "0123456789abcdef",
@@ -136,7 +136,7 @@ public class TestResultsTests : BunitContext
     /// <summary>Neighbouring elements are separate words, even when no space stands between them.</summary>
     static string Text(AngleSharp.Dom.INode node) => node.HasChildNodes ? string.Join(' ', node.ChildNodes.Select(Text)) : node is AngleSharp.Dom.IText text ? text.Data : "";
 
-    sealed class Server(string? json) : HttpMessageHandler
+    internal sealed class Server(string? json) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
             Task.FromResult(json is null ? new HttpResponseMessage(HttpStatusCode.NotFound) : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json) });
