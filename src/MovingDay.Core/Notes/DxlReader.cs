@@ -60,7 +60,8 @@ public static class DxlReader
         }
         catch (FormatException error)
         {
-            throw new DxlException($"Document {number + 1} of the export can't be read: {error.Message}", error);
+            // This goes into the log. The reason would quote the document.
+            throw new DxlException($"Document {number + 1} of the export can't be read", error);
         }
     }
 

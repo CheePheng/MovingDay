@@ -14,6 +14,23 @@ public sealed partial class Commands(INewHome home, RunnerMetrics metrics, ILogg
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
     /// <summary>
+    /// Runs a command. If something goes wrong that nobody has thought of, the log gets the kind of the error and its place, but not its
+    /// words, because they might quote a record.
+    /// </summary>
+    public async Task<int> RunAsync(Func<Commands, Task<int>> command)
+    {
+        try
+        {
+            return await command(this).ConfigureAwait(false);
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            Stopped(error.GetType().Name, error.StackTrace);
+            return 3;
+        }
+    }
+
+    /// <summary>
     /// Moves what hasn't moved yet. Records with a question are no error: they wait for an answer from the office. But one that doesn't fit
     /// into the tables is.
     /// </summary>
@@ -83,6 +100,9 @@ public sealed partial class Commands(INewHome home, RunnerMetrics metrics, ILogg
 
     [LoggerMessage(LogLevel.Information, "Checked: {Records} records, {Files} files, {Facts} facts, {Verdict}")]
     partial void Checked(int records, int files, int facts, string verdict);
+
+    [LoggerMessage(LogLevel.Critical, "Stopped by a {Error}\n{Place}")]
+    partial void Stopped(string error, string? place);
 
     [LoggerMessage(LogLevel.Error, "Damaged: {Box}")]
     partial void Damaged(string box);
