@@ -8,9 +8,12 @@ alarm() { # firing or resolved
     -d "{\"query\": {\"bool\": {\"filter\": [{\"term\": {\"from.keyword\": \"alarm\"}}, {\"term\": {\"status.keyword\": \"$1\"}}]}}}" | jq -e '.hits.total.value > 0' > /dev/null
 }
 
-# For whoever has to find out why an alarm was wrong: what does Prometheus know?
+# For whoever has to find out why an alarm was wrong: when did it ring, and what does Prometheus know?
 wrong() {
-  echo "$1. This is what Prometheus knows:"
+  echo "$1. These alarms have rung:"
+  curl -sSf -H 'Content-Type: application/json' 'http://127.0.0.1:9200/moving-day/_search?size=20&sort=@timestamp' \
+    -d '{"query": {"term": {"from.keyword": "alarm"}}}' | jq -r '.hits.hits[]._source | "  \(."@timestamp") \(.status): \(.alerts[0].annotations.summary)"'
+  echo "This is what Prometheus knows:"
   for query in up 'movingday_packing_list{state="waiting"}' movingday:waiting ALERTS; do
     curl -s http://127.0.0.1:9090/api/v1/query --data-urlencode "query=$query" | jq -r --arg query "$query" '.data.result[] | "  \($query) \(.metric.instance // .metric.alertstate // "") = \(.value[1])"'
   done
