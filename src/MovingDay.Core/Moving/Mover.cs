@@ -39,16 +39,23 @@ public sealed class Mover(INewHome home, Patience patience, IEnumerable<Answer>?
     public async Task<MoveResult> MoveAsync(OldOffice old, int workers, CancellationToken stop)
     {
         moved = 0;
-        await ListAsync(old.List, stop).ConfigureAwait(false);
+        var packing = await ListAsync(old.List, stop).ConfigureAwait(false);
 
         var listed = old.List.Select(line => line.Id).ToHashSet();
         var otherVersions = old.List.Where(line => line.VersionOf is { } record && listed.Contains(record)).ToDictionary(line => line.Id, line => line.VersionOf!.Value);
         var converter = new Converter(answers, otherVersions);
 
         var damaged = new List<string>();
-        foreach (var box in old.Boxes) await UnpackAsync(box, converter, workers, damaged, stop).ConfigureAwait(false);
+        var hadWork = false;
+        foreach (var box in old.Boxes)
+        {
+            // While this mover was at work, others have done something, too. But a box with nothing left to do takes next to no time. So a
+            // mover that starts again soon gets to what still waits, however much has moved already.
+            if (hadWork) packing = await PackingListAsync(stop).ConfigureAwait(false);
+            hadWork = await UnpackAsync(box, packing, converter, workers, damaged, stop).ConfigureAwait(false);
+        }
 
-        var packing = await AskAsync(() => home.PackingListAsync(stop), stop).ConfigureAwait(false);
+        packing = await PackingListAsync(stop).ConfigureAwait(false);
         return new MoveResult(
             moved,
             [.. packing.Values.Where(line => line.State == PackingState.Held)],
@@ -57,29 +64,33 @@ public sealed class Mover(INewHome home, Patience patience, IEnumerable<Answer>?
     }
 
     /// <summary>Puts the old server's list on the packing list. When this isn't the first time, most of it is there already.</summary>
-    async Task ListAsync(IReadOnlyCollection<ListedRecord> list, CancellationToken stop)
+    /// <returns>The packing list with everything on it.</returns>
+    async Task<IReadOnlyDictionary<Guid, PackingLine>> ListAsync(IReadOnlyCollection<ListedRecord> list, CancellationToken stop)
     {
-        var packing = await AskAsync(() => home.PackingListAsync(stop), stop).ConfigureAwait(false);
+        var packing = await PackingListAsync(stop).ConfigureAwait(false);
         var news = list.Where(line => !(packing.TryGetValue(line.Id, out var known) && known.Version >= line.Version)).ToList();
-        if (news.Count > 0) await AskAsync(async () => { await home.ListAsync(news, stop).ConfigureAwait(false); return true; }, stop).ConfigureAwait(false);
+        if (news.Count == 0) return packing;
+
+        await AskAsync(async () => { await home.ListAsync(news, stop).ConfigureAwait(false); return true; }, stop).ConfigureAwait(false);
+        return await PackingListAsync(stop).ConfigureAwait(false);
     }
 
-    async Task UnpackAsync(Box box, Converter converter, int workers, List<string> damaged, CancellationToken stop)
+    /// <returns>Whether there was something to move in this box.</returns>
+    async Task<bool> UnpackAsync(Box box, IReadOnlyDictionary<Guid, PackingLine> packing, Converter converter, int workers, List<string> damaged, CancellationToken stop)
     {
-        // Asked again for every box, because other movers have done something, too, in the meantime.
-        var packing = await AskAsync(() => home.PackingListAsync(stop), stop).ConfigureAwait(false);
-        using var waiting = Documents(box, damaged)
-            .Where(document => !(packing.TryGetValue(document.Id, out var line) && line.State == PackingState.Moved && line.Version >= document.Version))
-            .GetEnumerator();
+        using var waiting = Documents(box, damaged, (id, version) => !(packing.TryGetValue(id, out var line) && line.State == PackingState.Moved && line.Version >= version)).GetEnumerator();
         using var trouble = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        var hadWork = false;
         await Task.WhenAll(Enumerable.Range(0, workers).Select(_ => WorkAsync())).ConfigureAwait(false);
+        return hadWork;
 
         // Takes the next document until there are no more. When one worker fails, the others stop, too.
         async Task WorkAsync()
         {
             try
             {
-                while (Next() is { } document) await MoveAsync(document, converter, isListed: packing.ContainsKey(document.Id), trouble.Token).ConfigureAwait(false);
+                while (Next() is { } document)
+                    if (await MoveAsync(document, converter, isListed: packing.ContainsKey(document.Id), trouble.Token).ConfigureAwait(false)) hadWork = true;
             }
             catch
             {
@@ -98,7 +109,8 @@ public sealed class Mover(INewHome home, Patience patience, IEnumerable<Answer>?
         }
     }
 
-    async Task MoveAsync(NotesDocument document, Converter converter, bool isListed, CancellationToken stop)
+    /// <returns>False when the record has to wait for an answer.</returns>
+    async Task<bool> MoveAsync(NotesDocument document, Converter converter, bool isListed, CancellationToken stop)
     {
         if (!isListed)
         {
@@ -111,7 +123,7 @@ public sealed class Mover(INewHome home, Patience patience, IEnumerable<Answer>?
         {
             await AskAsync(async () => { await home.HoldAsync(document.Id, document.Version, conversion.Questions, stop).ConfigureAwait(false); return true; }, stop).ConfigureAwait(false);
             Tell(MoverStep.Held, document.Id);
-            return;
+            return false;
         }
 
         // Files first. If the mover dies here, nobody misses them, and the next one stores the same content under the same name.
@@ -130,13 +142,15 @@ public sealed class Mover(INewHome home, Patience patience, IEnumerable<Answer>?
         {
             Tell(MoverStep.AlreadyThere, document.Id);
         }
+
+        return true;
     }
 
-    /// <summary>All documents of a box. When it ends in the middle, what came before that moves, and so do the other boxes.</summary>
-    static IEnumerable<NotesDocument> Documents(Box box, List<string> damaged)
+    /// <summary>The wanted documents of a box. When it ends in the middle, what came before that moves, and so do the other boxes.</summary>
+    static IEnumerable<NotesDocument> Documents(Box box, List<string> damaged, Func<Guid, int, bool> isWanted)
     {
         using var export = box.Open();
-        using var documents = DxlReader.Read(export).GetEnumerator();
+        using var documents = DxlReader.Read(export, isWanted).GetEnumerator();
         while (true)
         {
             try
@@ -152,6 +166,8 @@ public sealed class Mover(INewHome home, Patience patience, IEnumerable<Answer>?
             yield return documents.Current;
         }
     }
+
+    Task<IReadOnlyDictionary<Guid, PackingLine>> PackingListAsync(CancellationToken stop) => AskAsync(() => home.PackingListAsync(stop), stop);
 
     Task<T> AskAsync<T>(Func<Task<T>> call, CancellationToken stop) => patience.AskAsync(call, () => Tell(MoverStep.NoAnswer, null), stop);
 
